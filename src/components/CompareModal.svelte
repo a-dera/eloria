@@ -26,7 +26,7 @@
   });
 </script>
 
-<Modal title={t("Comparer deux documents")} width={980} onclose={() => (app.compareFor = null)}>
+<Modal title={t("Comparer deux documents")} width={980} top onclose={() => (app.compareFor = null)}>
   <div class="body">
     <div class="pick">
       <span class="name">{left}</span>
@@ -81,7 +81,7 @@
     font-weight: 600;
   }
   .add-c {
-    color: var(--success, #2e7d32);
+    color: var(--success);
     font-weight: 600;
   }
   .diff {
@@ -97,7 +97,7 @@
     overflow-wrap: anywhere;
   }
   .diff :global(.add) {
-    background: color-mix(in srgb, #2e9d4c 16%, transparent);
+    background: color-mix(in srgb, var(--success) 16%, transparent);
   }
   .diff :global(.del) {
     background: color-mix(in srgb, var(--danger) 14%, transparent);

@@ -94,7 +94,7 @@
       <button class="btn" onclick={() => api.aiCancel()}>{t("Arrêter")}</button>
     {:else if !app.settings?.ai_enabled}
       <button class="btn" onclick={close}>{t("Fermer")}</button>
-      <button class="btn primary" onclick={() => { app.aiFicheFor = null; app.settingsOpen = true; }}>{t("Ouvrir les réglages")}</button>
+      <button class="btn primary" onclick={() => { app.aiFicheFor = null; app.openSettings("ia"); }}>{t("Ouvrir les réglages")}</button>
     {:else}
       <button class="btn" onclick={generate}>{t("Régénérer")}</button>
       <button class="btn" onclick={close}>{t("Fermer")}</button>
