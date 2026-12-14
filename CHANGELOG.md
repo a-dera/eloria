@@ -2,14 +2,30 @@
 
 All notable changes to Eloria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com), and the project uses [Semantic Versioning](https://semver.org). Each section is copied into the release notes.
 
-## 0.3.2 · unreleased
+## 0.3.2 · 2026-12-14
 
 ### Added
 - Automatic updates: at startup Eloria checks the latest GitHub release (one request, no vault data; can be turned off in Settings › About), then downloads the update, checks its signature, installs it and restarts. Also available by hand in Settings › About.
+- File tree: full keyboard navigation (arrows, Home and End, F2 to rename, Delete, menu key).
 
 ### Changed
 - The Windows installer follows the Windows display language instead of asking for one, so updates install without any question.
+- Windows, menus and confirmations take the keyboard focus and give it back when they close; Enter confirms.
+- Theme colours: faint text, danger and success colours reach a readable contrast in every gallery theme; text on the accent colour stays readable in dark themes.
+- LaTeX: on a narrow window the toolbar moves its secondary commands into a "…" menu, so "Compile" stays visible; the PDF pane no longer goes past the window.
+- Graph: folder legend, theme colours, labels without overlap, notes and tags counted apart.
 - Settings › About shows the author as Amédée DERA.
+
+### Fixed
+- Index: creating or deleting a note inside a folder no longer drops the other notes of that folder from the index until the next start.
+- Search: excerpts without Markdown markup or Zotero markers; a PDF found twice no longer breaks the results.
+- Zotero: the library mirror refills by itself on a new or rebuilt index.
+- Editor: citation colour in light themes, nested lists, code blocks, footnotes, tables, autocomplete order, text column centred in wide panes and focus mode.
+- Argument map: the claim typed at creation is kept; continuous text skips empty points; generated outlines read correctly.
+- Thesis: a new chapter takes the first free identifier and goes into the thesis folder.
+- Library and PDF reader: current page, zoom, long titles, empty states.
+- Methods: a literature "survey" is no longer counted as a questionnaire.
+- Many smaller layout fixes at 900 to 1366 pixels wide, in French and English.
 
 ## 0.3.1 · 2026-12-14
 
