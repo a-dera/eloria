@@ -61,6 +61,14 @@ export function fmtDate(ts: number | string): string {
   return d.toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** A day (YYYY-MM-DD or ISO date) in the interface language, without the time. */
+export function fmtDay(day: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day);
+  if (!m) return day;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isNaN(d.getTime()) ? day : d.toLocaleDateString(locale(), { dateStyle: "medium" });
+}
+
 export function today(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
@@ -201,6 +209,55 @@ const ITEM_TYPES: Record<string, string> = {
   interview: tk("Entretien"),
   videoRecording: tk("Vidéo"),
 };
+
+/** Zotero fields shown in a document's record, in the interface language. */
+const FIELDS: Record<string, string> = {
+  publicationTitle: tk("Publication"),
+  journalAbbreviation: tk("Abréviation de la revue"),
+  proceedingsTitle: tk("Titre des actes"),
+  conferenceName: tk("Conférence"),
+  bookTitle: tk("Titre du livre"),
+  websiteTitle: tk("Site web"),
+  shortTitle: tk("Titre court"),
+  series: tk("Collection"),
+  seriesTitle: tk("Titre de la collection"),
+  volume: tk("Volume"),
+  issue: tk("Numéro"),
+  pages: tk("Pages"),
+  numPages: tk("Nombre de pages"),
+  edition: tk("Numéro d'édition"),
+  date: tk("Date"),
+  accessDate: tk("Consulté le"),
+  publisher: tk("Maison d'édition"),
+  place: tk("Lieu"),
+  university: tk("Université"),
+  institution: tk("Institution"),
+  thesisType: tk("Type de thèse"),
+  reportNumber: tk("Numéro du rapport"),
+  reportType: tk("Type de rapport"),
+  language: tk("Langue"),
+  url: tk("URL"),
+  DOI: tk("DOI"),
+  ISSN: tk("ISSN"),
+  ISBN: tk("ISBN"),
+  libraryCatalog: tk("Catalogue"),
+  callNumber: tk("Cote"),
+  archive: tk("Archive"),
+  archiveLocation: tk("Emplacement dans l'archive"),
+  rights: tk("Droits"),
+};
+
+/** Short author line, like Zotero's: "Smith", "Smith & Lee", "Smith et al." (full names in input). */
+export function shortAuthors(names: string[]): string {
+  const last = names.map((n) => n.trim().split(/\s+/).pop() ?? n).filter(Boolean);
+  return last.length <= 1 ? (last[0] ?? "") : last.length === 2 ? `${last[0]} & ${last[1]}` : `${last[0]} et al.`;
+}
+
+/** Label of a Zotero field (its internal name when unknown). */
+export function fieldLabel(field: string): string {
+  const k = FIELDS[field];
+  return k ? t(k) : field;
+}
 
 export function itemTypeLabel(type: string): string {
   const k = ITEM_TYPES[type];

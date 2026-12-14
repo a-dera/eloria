@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { t, translateError } from "../lib/i18n.svelte";
+  import { t, tn, translateError } from "../lib/i18n.svelte";
   import { app } from "../lib/state.svelte";
   import { api } from "../lib/api";
   import { editors } from "../lib/editor/registry";
   import type { ItemDetail, Work, ZAnnotation } from "../lib/types";
   import Icon from "./Icon.svelte";
-  import { itemTypeLabel, propText } from "../lib/util";
+  import { fieldLabel, fmtDay, itemTypeLabel, propText } from "../lib/util";
 
   // `inNote`: card shown at the top of a reading note (instead of the raw properties),
   // the note itself follows below. `onEditProps` puts the cursor in the properties.
@@ -129,7 +129,20 @@
     ed.insert(`\n${body}\n`);
   }
 
-  const authors = $derived(detail?.item.creators.map((c) => (c.first_name ? `${c.first_name} ${c.last_name}` : c.last_name)).join(", ") ?? "");
+  /** Authors: a long list (consortium papers) is folded after the first ten. */
+  const AUTHORS_SHOWN = 10;
+  let allAuthors = $state(false);
+  const creatorNames = $derived(detail?.item.creators.map((c) => (c.first_name ? `${c.first_name} ${c.last_name}` : c.last_name)) ?? []);
+  const authors = $derived((allAuthors ? creatorNames : creatorNames.slice(0, AUTHORS_SHOWN)).join(", "));
+  const hiddenAuthors = $derived(allAuthors ? 0 : Math.max(0, creatorNames.length - AUTHORS_SHOWN));
+  /** Kind of a Zotero annotation, in the interface language. */
+  const kindLabel = (k: string) =>
+    ({ highlight: t("surlignage"), underline: t("soulignement"), note: t("note"), image: t("image"), ink: t("dessin"), text: t("texte") })[k] ?? k;
+  function cite(citekey: string) {
+    const ed = editors.active();
+    if (!ed) return app.toast(t("Ouvre une note pour y insérer la citation"), "info");
+    ed.insert(`[@${citekey}]`);
+  }
   /** Physical page of the annotation (1 = first): Zotero position, otherwise the displayed number. */
   const pageOf = (a: ZAnnotation) => (a.page_index != null ? a.page_index + 1 : Number.parseInt(a.page_label) || undefined);
 
@@ -142,8 +155,12 @@
     {@const it = detail.item}
     <article>
       <p class="type">{itemTypeLabel(it.item_type)}{it.publication ? ` · ${it.publication}` : ""}</p>
-      {#if !inNote}<h1>{it.title}</h1>{/if}
-      <p class="authors">{authors}{it.year ? ` (${it.year})` : ""}</p>
+      {#if !inNote}<h1 class:untitled={!it.title}>{it.title || t("(sans titre)")}</h1>{/if}
+      {#if authors || it.year}
+        <p class="authors">
+          {authors}{#if hiddenAuthors}{" "}<button class="more" onclick={() => (allAuthors = true)}>{tn(hiddenAuthors, "et {n} autre", "et {n} autres")}</button>{/if}{it.year ? ` (${it.year})` : ""}
+        </p>
+      {/if}
 
       {#if noteMeta}
         <div class="note-props">
@@ -165,7 +182,7 @@
         {#if pdf || noteMeta?.frontmatter.pdf}<button class="btn" onclick={() => openPdf(it.title, pdf?.key)}><Icon name="pdf" size={14} /> {t("Ouvrir le PDF")}</button>{/if}
         <button class="btn primary" onclick={newFiche}><Icon name="file-plus" size={14} /> {t("Créer une fiche")}</button>
         <button class="btn" title={t("Métadonnées, texte du PDF, fiabilité, tags et liens proposés, puis fiche")} onclick={() => (app.flowFor = sourcePath ? { path: sourcePath, title: it.title } : { key: it.key, title: it.title })}>{t("Préparer…")}</button>
-        <button class="btn" onclick={() => editors.active()?.insert(`[@${it.citekey}]`)}>Citer [@{it.citekey}]</button>
+        <button class="btn" title={t("Insérer [@{key}] dans la note", { key: it.citekey })} onclick={() => cite(it.citekey)}>{t("Citer [@{key}]", { key: it.citekey })}</button>
         {#if it.doi}<button class="btn" onclick={() => api.openUrl(`https://doi.org/${it.doi}`)}>DOI</button>{/if}
         {#if sourcePath && it.doi && (!it.abstract_note || (noteMeta?.tags.length ?? 0) <= 1)}
           <button class="btn" title={t("Résumé et mots-clés depuis OpenAlex, Semantic Scholar, DataCite ou la page de l'éditeur")} onclick={() => app.completeSource(sourcePath!)}>{t("Compléter les métadonnées")}</button>
@@ -196,7 +213,7 @@
             <ul>
               {#each reliab.signals as sg, i (i)}<li class={sg.level}><span class="dot"></span>{sg.text}</li>{/each}
             </ul>
-            <span class="faint small">{t("Vérifié le {date} (OpenAlex, Retraction Watch)", { date: reliab.checked })}</span>
+            <span class="faint small">{t("Vérifié le {date} (OpenAlex, Retraction Watch)", { date: fmtDay(reliab.checked) })}</span>
             <button class="btn small ghost" disabled={checking} onclick={checkReliab}>{checking ? t("Vérification…") : t("Revérifier")}</button>
           {:else}
             <button class="btn small" disabled={checking} onclick={checkReliab}>{checking ? t("Vérification…") : t("Vérifier la fiabilité")}</button>
@@ -220,9 +237,9 @@
       {#each detail.annotations as a (a.key)}
         <figure class="ann" style:--c={a.color || "#ffd400"}>
           {#if a.text}<blockquote>{a.text}</blockquote>{/if}
-          {#if a.comment}<figcaption>{a.comment}</figcaption>{/if}
+          {#if a.comment}<figcaption><b>{t("Commentaire :")}</b> {a.comment}</figcaption>{/if}
           <div class="ann-foot">
-            <span class="faint">{t("p.")} {a.page_label || "?"} · {a.kind}</span>
+            <span class="faint">{t("p.")} {a.page_label || "?"} · {kindLabel(a.kind)}</span>
             {#each a.tags as tg (tg)}<span class="atag">#{tg}</span>{/each}
             <span class="grow"></span>
             <button class="btn small ghost" onclick={() => quote(a)}>{t("Insérer dans la note")}</button>
@@ -297,12 +314,21 @@
         {/each}
       {/if}
 
-      <h2><button class="fold" onclick={() => (noticeOpen = !noticeOpen)}>{noticeOpen || !inNote ? "▾" : "▸"} {t("Notice")}</button></h2>
+      <h2>
+        {#if inNote}
+          <button class="fold" aria-expanded={noticeOpen} onclick={() => (noticeOpen = !noticeOpen)}>
+            <span class="chev" class:open={noticeOpen}><Icon name="chevron" size={12} stroke={2} /></span>
+            {t("Notice")}
+          </button>
+        {:else}
+          {t("Notice")}
+        {/if}
+      </h2>
       {#if noticeOpen || !inNote}
         <dl>
           <dt>{t("Clé")}</dt><dd>@{it.citekey}</dd>
           {#each Object.entries(it.fields).filter(([k]) => !["title", "abstractNote", "extra"].includes(k)) as [k, v] (k)}
-            <dt>{k}</dt><dd>{v}</dd>
+            <dt title={k}>{fieldLabel(k)}</dt><dd>{v}</dd>
           {/each}
         </dl>
       {/if}
@@ -315,6 +341,24 @@
     flex: 1;
     overflow: auto;
     user-select: text;
+    /* Long words (URLs, DOIs, keys) break instead of widening the view or the note. */
+    overflow-wrap: anywhere;
+  }
+  /* Buttons wrap their label in a narrow pane rather than widening the card. */
+  .zi .btn {
+    height: auto;
+    min-height: 30px;
+    padding-block: 4px;
+    white-space: normal;
+    text-align: left;
+  }
+  .zi .btn.small {
+    min-height: 26px;
+    padding-block: 3px;
+  }
+  .fiche-link {
+    max-width: 100%;
+    text-align: left;
   }
   /* At the top of a reading note: no own scrolling, the note follows in the same page. */
   .zi.in-note {
@@ -382,6 +426,7 @@
   }
   .w-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
   .reliab {
@@ -480,12 +525,36 @@
     cursor: pointer;
   }
   .fold {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     border: 0;
     background: transparent;
     padding: 0;
     font: inherit;
     color: inherit;
     cursor: pointer;
+  }
+  .chev {
+    display: inline-flex;
+    transition: transform 0.15s;
+  }
+  .chev.open {
+    transform: rotate(90deg);
+  }
+  h1.untitled {
+    color: var(--text-faint);
+  }
+  .more {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .more:hover {
+    text-decoration: underline;
   }
   article {
     max-width: 760px;
@@ -558,14 +627,14 @@
     font-size: 13px;
     color: var(--text-soft);
   }
-  figcaption::before {
-    content: "Commentaire : ";
+  figcaption b {
     font-weight: 600;
   }
   .ann-foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px 6px;
     margin-top: 6px;
     font-size: 12px;
   }
