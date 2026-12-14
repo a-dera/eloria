@@ -1,26 +1,26 @@
 # Eloria website
 
-Static landing page (HTML, CSS, a little JavaScript, no build step). Fonts and screenshots are
-self-hosted, so the page makes no third-party request except one call to the GitHub API, which
-turns the download buttons into direct links to the files of the latest release. Without it,
-the buttons open the releases page.
+Static site, no framework. `page.html` holds both languages; `npm run site` writes the pages that
+are published:
 
-- `index.html`: content, in English. French texts are in `main.js` (`FR`); the page follows the
-  browser language and the FR/EN button.
-- `main.js`: language switch, detection of the visitor's system (Windows x64/ARM64, macOS Apple
-  Silicon/Intel, Linux), latest release lookup. File name patterns are in `PATTERNS`.
-- `img/`: screenshots from `docs/` converted to WebP, logo, icons.
+- `index.html`: English, also the default page (`x-default`). A French-speaking visitor is sent to
+  `fr/` unless they chose English with the language link.
+- `fr/index.html`: French.
+- `sitemap.xml`, `robots.txt`.
 
-Preview locally: `python -m http.server 4188 --directory site`, then open http://localhost:4188
-(fonts do not load from `file://`).
+Each page has its own title, description, canonical URL, hreflang links, Open Graph and Twitter
+cards (`img/og.jpg`, 1200x630) and schema.org data (`SoftwareApplication`). The site URL is
+`SITE_URL` in `scripts/build-site.mjs`: change it there when the site gets its own domain.
 
-## Deploy
+`main.js` detects the visitor's system and points the download links at the files of the latest
+GitHub release (file name patterns in `PATTERNS`). Without it, the links open the releases page.
 
-Any static host works; publish the `site/` folder as is.
+Type: Newsreader and Schibsted Grotesk, both under the SIL Open Font License (`fonts/OFL-*.txt`).
 
-- **Cloudflare Pages** (free, does not use GitHub Actions minutes): connect the repository,
-  framework preset *None*, build command empty, output directory `site`. Add the custom domain
-  in *Custom domains*.
-- **GitHub Pages**: *Settings › Pages*, deploy from the `main` branch is limited to `/` or
-  `/docs`, so use a Pages workflow that uploads `site/`.
-- **Netlify / Vercel**: publish directory `site`, no build command.
+Preview: `npm run site`, then `python -m http.server 4188 --directory site` and open
+http://localhost:4188 (fonts do not load from `file://`).
+
+## Publish
+
+The site is served by GitHub Pages from the `gh-pages` branch, which holds the generated files
+only (everything in `site/` except `page.html` and this README, plus an empty `.nojekyll`).

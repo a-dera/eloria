@@ -18,7 +18,8 @@
     "test:core": "cargo test -p eloria-core",
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:commands": "node scripts/check-commands.mjs",
-    "app:safe": "node scripts/check-commands.mjs && cargo build -p eloria && tauri dev"
+    "app:safe": "node scripts/check-commands.mjs && cargo build -p eloria && tauri dev",
+    "site": "node scripts/build-site.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.18.0",

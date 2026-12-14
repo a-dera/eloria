@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<!-- Source of the website, in both languages. Do not publish this file: `npm run site` writes
+     index.html (English) and fr/index.html (French) from it, with the <head> of each language.
+     Elements with lang="en" or lang="fr" are kept in one page and removed from the other. -->
+<html lang="{{lang}}">
+<head>
+<!--HEAD-->
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="./"><img src="img/logo.svg" alt="" width="30" height="30">Eloria</a>
+  <nav aria-label="Sections">
+    <a href="#read"><span lang="en">Features</span><span lang="fr">Fonctions</span></a>
+    <a href="#rules"><span lang="en">Principles</span><span lang="fr">Principes</span></a>
+    <a href="#download"><span lang="en">Download</span><span lang="fr">Télécharger</span></a>
+    <a href="https://github.com/a-dera/eloria">GitHub</a>
+  </nav>
+  <a class="lang" id="lang" href="{{other}}" hreflang="{{otherLang}}" lang="{{otherLang}}"><span lang="en">Français</span><span lang="fr">English</span></a>
+</header>
+
+<main>
+
+  <section class="band hero">
+    <div class="hero-text">
+      <h1>
+        <span lang="en">From the paper you read to the chapter you write.</span>
+        <span lang="fr">De l'article que vous lisez au chapitre que vous écrivez.</span>
+      </h1>
+      <div class="hero-side">
+        <p lang="en">Eloria is a free desktop app for research notes, built on your Zotero library. Your notes are plain Markdown files on your own computer, and the optional AI never cites a reference you do not have.</p>
+        <p lang="fr">Eloria est une application de bureau gratuite pour vos notes de recherche, construite autour de votre bibliothèque Zotero. Vos notes sont de simples fichiers Markdown sur votre ordinateur, et l'IA, facultative, ne cite jamais une référence que vous n'avez pas.</p>
+        <div class="actions">
+          <a class="button" id="cta" href="#download"><span lang="en">Download</span><span lang="fr">Télécharger</span><span class="os"></span></a>
+          <a class="textlink" href="https://github.com/a-dera/eloria"><span lang="en">Source code</span><span lang="fr">Code source</span></a>
+        </div>
+        <p class="meta"><span class="ver"></span><span lang="en">Windows, macOS, Linux · free software, MIT license</span><span lang="fr">Windows, macOS, Linux · logiciel libre, licence MIT</span></p>
+      </div>
+    </div>
+
+    <figure class="fig">
+      <div class="shot">
+        <img src="img/editor.webp" width="2160" height="1290" fetchpriority="high" alt="" data-alt-en="The Eloria editor: a thesis chapter with its properties, a Zotero citation, backlinks and cited references" data-alt-fr="L'éditeur d'Eloria : un chapitre de thèse avec ses propriétés, une citation Zotero, les rétroliens et les références citées">
+        <i class="pin" style="left:25.5%;top:13.5%">1</i>
+        <i class="pin" style="left:52%;top:82.6%">2</i>
+        <i class="pin" style="left:79%;top:6.4%">3</i>
+        <i class="pin" style="left:79%;top:27.6%">4</i>
+      </div>
+      <figcaption>
+        <span lang="en"><b>A thesis chapter in Eloria.</b> 1. Properties: type, chapter, word goal, status. 2. A citation from Zotero, with its page. 3. The notes that link to this one. 4. Every reference the chapter cites.</span>
+        <span lang="fr"><b>Un chapitre de thèse dans Eloria.</b> 1. Propriétés : type, chapitre, objectif de mots, statut. 2. Une citation tirée de Zotero, avec sa page. 3. Les notes qui renvoient à celle-ci. 4. Toutes les références citées par le chapitre.</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="band chapter" id="read">
+    <div class="copy">
+      <h2><span lang="en">Every reading note knows its source.</span><span lang="fr">Chaque fiche de lecture connaît sa source.</span></h2>
+      <p lang="en">Eloria keeps a read-only mirror of your Zotero library. Add a reference by DOI, title, PDF or BibTeX, read and annotate the PDF in the built-in reader, and your highlights come into the reading note. When Zotero changes, Eloria refreshes the highlights and leaves what you wrote around them alone.</p>
+      <p lang="fr">Eloria garde un miroir en lecture seule de votre bibliothèque Zotero. Ajoutez une référence par DOI, titre, PDF ou BibTeX, lisez et annotez le PDF dans le lecteur intégré : vos surlignages arrivent dans la fiche de lecture. Quand Zotero change, Eloria met les surlignages à jour sans toucher à ce que vous avez écrit autour.</p>
+      <p class="small" lang="en">Also: research matrix, literature reviews, source reliability signals, citation network.</p>
+      <p class="small" lang="fr">Et aussi : matrice de recherche, revues de littérature, fiabilité des sources, réseau de citations.</p>
+    </div>
+    <img class="plate" src="img/reading-note.webp" width="2160" height="1290" loading="lazy" alt="" data-alt-en="A reading note in Eloria, linked to its Zotero source" data-alt-fr="Une fiche de lecture dans Eloria, reliée à sa source Zotero">
+  </section>
+
+  <section class="band chapter flip" id="link">
+    <div class="copy">
+      <h2><span lang="en">Links show what your notes have in common.</span><span lang="fr">Les liens montrent ce que vos notes ont en commun.</span></h2>
+      <p lang="en">Type <code>[[</code> to link two notes. Each note lists the notes that link back to it, and the mentions that are not linked yet. The graph, concepts, topics and the knowledge map show the whole vault at once, including the subjects you have barely covered.</p>
+      <p lang="fr">Tapez <code>[[</code> pour relier deux notes. Chaque note montre celles qui la citent, et les mentions qui ne sont pas encore reliées. Le graphe, les concepts, les thèmes et la carte des connaissances montrent tout le coffre d'un coup, y compris les sujets à peine abordés.</p>
+      <p class="small" lang="en">Also: typed properties, saved views, kanban, notes database, daily journal.</p>
+      <p class="small" lang="fr">Et aussi : propriétés typées, vues enregistrées, kanban, base de notes, journal quotidien.</p>
+    </div>
+    <img class="plate" src="img/graph.webp" width="2160" height="1290" loading="lazy" alt="" data-alt-en="The graph of a vault of research notes, in the dark theme" data-alt-fr="Le graphe d'un coffre de notes de recherche, en thème sombre">
+  </section>
+
+  <section class="band chapter" id="write">
+    <div class="copy">
+      <h2><span lang="en">Chapters become a manuscript.</span><span lang="fr">Les chapitres deviennent un manuscrit.</span></h2>
+      <p lang="en">Write in Markdown with a live preview, tables you edit cell by cell, math and diagrams. Switch to LaTeX when you need it: Eloria compiles locally, with SyncTeX between source and PDF, and assembles your chapters into one thesis. The bibliography comes from what you actually cite.</p>
+      <p lang="fr">Écrivez en Markdown avec aperçu en direct, tableaux modifiables case par case, formules et diagrammes. Passez au LaTeX quand il le faut : Eloria compile en local, avec SyncTeX entre la source et le PDF, et assemble vos chapitres en une seule thèse. La bibliographie vient de ce que vous citez vraiment.</p>
+      <p class="small" lang="en">Also: word goals per chapter, export to Word, ODT and PDF with Pandoc.</p>
+      <p class="small" lang="fr">Et aussi : objectif de mots par chapitre, export Word, ODT et PDF avec Pandoc.</p>
+    </div>
+    <img class="plate" src="img/thesis.webp" width="2160" height="1290" loading="lazy" alt="" data-alt-en="The thesis workspace in Eloria: chapters, progress and word goals" data-alt-fr="L'espace thèse d'Eloria : chapitres, avancement et objectifs de mots">
+  </section>
+
+  <section class="band night" id="rules">
+    <h2><span lang="en">Four rules Eloria keeps.</span><span lang="fr">Quatre règles qu'Eloria respecte.</span></h2>
+    <div class="rules">
+      <div>
+        <h3><span lang="en">Zotero is only read.</span><span lang="fr">Zotero est seulement lu.</span></h3>
+        <p lang="en">Eloria works on a copy of your Zotero database, or through Zotero's local API. It never writes to your library.</p>
+        <p lang="fr">Eloria travaille sur une copie de votre base Zotero, ou passe par l'API locale de Zotero. Il n'écrit jamais dans votre bibliothèque.</p>
+      </div>
+      <div>
+        <h3><span lang="en">The AI cites only what exists.</span><span lang="fr">L'IA ne cite que ce qui existe.</span></h3>
+        <p lang="en">Every citation key in an AI answer is checked against your vault and your library. A key that is not there is removed or flagged.</p>
+        <p lang="fr">Chaque clé de citation d'une réponse de l'IA est vérifiée dans votre coffre et votre bibliothèque. Une clé absente est retirée ou signalée.</p>
+      </div>
+      <div>
+        <h3><span lang="en">Your files stay yours.</span><span lang="fr">Vos fichiers restent les vôtres.</span></h3>
+        <p lang="en">Notes are Markdown and LaTeX files in a folder you choose, readable by any editor and by Obsidian. Eloria's index can be deleted and rebuilt.</p>
+        <p lang="fr">Les notes sont des fichiers Markdown et LaTeX dans le dossier de votre choix, lisibles par n'importe quel éditeur et par Obsidian. L'index d'Eloria peut être supprimé et reconstruit.</p>
+      </div>
+      <div>
+        <h3><span lang="en">Nothing leaves without you.</span><span lang="fr">Rien ne part sans vous.</span></h3>
+        <p lang="en">Everything works offline. AI and metadata lookups are opt-in, and API keys live in your system's credential store, never in a file.</p>
+        <p lang="fr">Tout fonctionne hors ligne. L'IA et la recherche de métadonnées sont facultatives, et les clés d'API restent dans le coffre d'identifiants du système, jamais dans un fichier.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="download">
+    <h2><span lang="en">Download Eloria</span><span lang="fr">Télécharger Eloria</span> <small class="ver"></small></h2>
+    <div class="files">
+      <a class="file" data-asset="win-x64" href="https://github.com/a-dera/eloria/releases/latest"><b>Windows</b><span lang="en">Intel or AMD processor (x64)</span><span lang="fr">Processeur Intel ou AMD (x64)</span><em>.exe</em></a>
+      <a class="file" data-asset="win-arm64" href="https://github.com/a-dera/eloria/releases/latest"><b>Windows</b><span lang="en">ARM64 processor (Snapdragon)</span><span lang="fr">Processeur ARM64 (Snapdragon)</span><em>.exe</em></a>
+      <a class="file" data-asset="mac-arm64" href="https://github.com/a-dera/eloria/releases/latest"><b>macOS</b><span lang="en">Apple chip (M series)</span><span lang="fr">Puce Apple (série M)</span><em>.dmg</em></a>
+      <a class="file" data-asset="mac-x64" href="https://github.com/a-dera/eloria/releases/latest"><b>macOS</b><span lang="en">Intel processor</span><span lang="fr">Processeur Intel</span><em>.dmg</em></a>
+      <a class="file" data-asset="linux-appimage" href="https://github.com/a-dera/eloria/releases/latest"><b>Linux</b><span lang="en">Any distribution (x64)</span><span lang="fr">Toutes distributions (x64)</span><em>.AppImage</em></a>
+      <a class="file" data-asset="linux-deb" href="https://github.com/a-dera/eloria/releases/latest"><b>Linux</b><span>Debian, Ubuntu (x64)</span><em>.deb</em></a>
+      <a class="file" data-asset="linux-rpm" href="https://github.com/a-dera/eloria/releases/latest"><b>Linux</b><span>Fedora, openSUSE (x64)</span><em>.rpm</em></a>
+    </div>
+    <div class="notes">
+      <p lang="en"><b>First launch.</b> The installers are not code-signed yet, so your system may warn you once. On Windows, choose <i>More info</i>, then <i>Run anyway</i>. On macOS, open Eloria, then go to <i>System Settings › Privacy &amp; Security</i> and choose <i>Open Anyway</i>.</p>
+      <p lang="fr"><b>Premier lancement.</b> Les installeurs ne sont pas encore signés : votre système peut vous avertir une fois. Sous Windows, choisissez <i>Informations complémentaires</i>, puis <i>Exécuter quand même</i>. Sous macOS, ouvrez Eloria, puis allez dans <i>Réglages Système › Confidentialité et sécurité</i> et choisissez <i>Ouvrir quand même</i>.</p>
+      <p lang="en">Requirements: Windows 10 or 11, macOS 10.15 or later, Linux with WebKitGTK 4.1. The installer includes <code>eloria-mcp</code>, the server that lets AI assistants such as Claude Desktop read your vault. Each release lists the SHA-256 checksum of every file; older versions are on the <a href="https://github.com/a-dera/eloria/releases">releases page</a>.</p>
+      <p lang="fr">Configuration : Windows 10 ou 11, macOS 10.15 ou plus récent, Linux avec WebKitGTK 4.1. L'installeur comprend <code>eloria-mcp</code>, le serveur qui permet aux assistants IA comme Claude Desktop de lire votre coffre. Chaque version donne l'empreinte SHA-256 de chaque fichier ; les versions précédentes sont sur la <a href="https://github.com/a-dera/eloria/releases">page des versions</a>.</p>
+    </div>
+  </section>
+
+  <section class="band free" id="source">
+    <h2><span lang="en">Free software, written in the open.</span><span lang="fr">Un logiciel libre, écrit au grand jour.</span></h2>
+    <div>
+      <p lang="en">Eloria began as the tool its author needed for a doctoral thesis. The code is on GitHub under the MIT license: read it, report a bug, translate the interface, write an extension or propose a change. It is built with Rust, Tauri, Svelte, CodeMirror and SQLite.</p>
+      <p lang="fr">Eloria est né de l'outil dont son auteur avait besoin pour une thèse de doctorat. Le code est sur GitHub sous licence MIT : lisez-le, signalez un bogue, traduisez l'interface, écrivez une extension ou proposez une modification. Il est construit avec Rust, Tauri, Svelte, CodeMirror et SQLite.</p>
+      <p class="links">
+        <a href="https://github.com/a-dera/eloria"><span lang="en">Repository</span><span lang="fr">Dépôt</span></a>
+        <a href="https://github.com/a-dera/eloria/blob/main/CONTRIBUTING.md"><span lang="en">Contributing</span><span lang="fr">Contribuer</span></a>
+        <a href="https://github.com/a-dera/eloria/issues"><span lang="en">Report a bug</span><span lang="fr">Signaler un bogue</span></a>
+        <a href="https://github.com/a-dera/eloria/blob/main/docs/user-guide.md"><span lang="en">User guide</span><span lang="fr">Guide d'utilisation (en anglais)</span></a>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="band foot">
+  <span class="brand"><img src="img/logo.svg" alt="" width="24" height="24">Eloria</span>
+  <span>© 2026 Amédée DERA · <span lang="en">MIT license</span><span lang="fr">licence MIT</span></span>
+  <span lang="en">Set in Newsreader and Schibsted Grotesk.</span>
+  <span lang="fr">Composé en Newsreader et Schibsted Grotesk.</span>
+</footer>
+
+<script src="main.js" defer></script>
+</body>
+</html>
