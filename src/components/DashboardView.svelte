@@ -61,7 +61,7 @@
           { label: t("Fiches lues cette semaine"), v: d.fiches_read_week, goal: app.settings?.goal_fiches_week ?? 0 },
         ] as g (g.label)}
           <div class="goal">
-            <span class="rt">{g.label}</span>
+            <span class="rt" title={g.label}>{g.label}</span>
             <span class="prog"><span style:width="{g.goal ? Math.min(100, (g.v / g.goal) * 100) : 0}%"></span></span>
             <span class="faint">{n(g.v)}{g.goal ? ` / ${n(g.goal)}` : ""}</span>
           </div>
@@ -101,7 +101,7 @@
         <h3>{t("Chapitres")}</h3>
         {#each d.chapters as [path, title, words, target] (path)}
           <button class="row" onclick={() => app.openNote(path, { newTab: true })}>
-            <span class="rt">{title}</span>
+            <span class="rt" {title}>{title}</span>
             <span class="prog"><span style:width="{target ? Math.min(100, (words / target) * 100) : 0}%"></span></span>
             <span class="faint">{n(words)}{target ? ` / ${n(target)}` : ""}</span>
           </button>
@@ -113,7 +113,7 @@
       <section class="card">
         <h3>{t("À lire ensuite")}</h3>
         {#each d.to_read as [path, title] (path)}
-          <button class="row" onclick={() => app.openNote(path, { newTab: true })}><span class="rt">{title}</span></button>
+          <button class="row" onclick={() => app.openNote(path, { newTab: true })}><span class="rt" {title}>{title}</span></button>
         {:else}
           <p class="faint">{t("Rien en attente.")}</p>
         {/each}
@@ -123,7 +123,7 @@
         <h3>{t("Modifiées récemment")}</h3>
         {#each d.recent as [path, title, mtime] (path)}
           <button class="row" onclick={() => app.openNote(path, { newTab: true })}>
-            <span class="rt">{title}</span><span class="faint">{new Date(mtime).toLocaleDateString(locale(), { day: "numeric", month: "short" })}</span>
+            <span class="rt" {title}>{title}</span><span class="faint">{new Date(mtime).toLocaleDateString(locale(), { day: "numeric", month: "short" })}</span>
           </button>
         {/each}
       </section>
@@ -324,6 +324,7 @@
   }
   .acts {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin-top: 8px;
   }
