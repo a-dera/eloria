@@ -681,7 +681,7 @@
             {#if texEngine === undefined}{t("Vérification…")}{:else if texEngine}<span class="ok">{texEngine.kind}</span> · {texEngine.version} <span class="mono">{texEngine.path}</span>{:else}{t("Aucun moteur trouvé. Tectonic compile sur ton ordinateur, sans service en ligne.")}{/if}
           </p>
           <div class="inline">
-            <input class="input" value={s.latex_path} placeholder={t("Chemin de tectonic, latexmk ou pdflatex (vide = recherche automatique)")} onchange={(e) => { set({ latex_path: (e.target as HTMLInputElement).value }); loadTex(); }} />
+            <input class="input" value={s.latex_path} placeholder={t("Chemin de tectonic, latexmk ou pdflatex (vide = recherche automatique)")} onchange={(e) => { set({ latex_path: (e.target as HTMLInputElement).value }); app.saveSettingsNow().then(loadTex); }} />
             {#if !texEngine}<button class="btn" disabled={installingTex} onclick={installTex}>{installingTex ? t("Téléchargement…") : t("Installer Tectonic")}</button>{/if}
           </div>
         </div>

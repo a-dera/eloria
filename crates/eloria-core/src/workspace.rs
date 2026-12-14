@@ -2371,7 +2371,8 @@ impl Workspace {
 
     /// New argument ("Thèse/Arguments"); returns its path.
     pub fn argument_new(&self, title: &str, lang: Lang) -> Result<String> {
-        let a = crate::argument::Argument { title: title.trim().to_string(), arguments: vec![Default::default()], objections: vec![Default::default()], ..Default::default() };
+        // The sentence asked for is the claim: it also starts the "Affirmation" field.
+        let a = crate::argument::Argument { title: title.trim().to_string(), claim: title.trim().to_string(), arguments: vec![Default::default()], objections: vec![Default::default()], ..Default::default() };
         let content = format!("---\ntype: argument\nstatut: brouillon\ntags: [{}]\n---\n{}", lang.pick("thèse/argument", "thesis/argument"), crate::argument::render(&a, lang));
         let folder = format!("{}/{}", lang.pick("Thèse", "Thesis"), lang.pick("Arguments", "Arguments"));
         let rel = self.vault.unique_path(&folder, &vault::sanitize_file_name(title.trim()), "md");
@@ -3982,6 +3983,7 @@ zotero: ITEMAAAA
         let (mut a, unknown) = ws.argument_load(&p).unwrap();
         assert!(unknown.is_empty());
         assert_eq!((a.arguments.len(), a.objections.len()), (1, 1));
+        assert_eq!(a.claim, "Les GNN détectent la fraude");
         a.claim = "Les GNN repèrent les réseaux de fraude.".into();
         a.arguments[0] = crate::argument::Point { title: "Sous-graphes denses".into(), evidence: vec![format!("observés sur 2,3 M de transactions [@{ck}, p. 4]"), "même constat ailleurs [@inconnu2020]".into()], ..Default::default() };
         a.objections[0] = crate::argument::Point { title: "Données rares".into(), rebuttal: "l'apprentissage fédéré aide".into(), ..Default::default() };

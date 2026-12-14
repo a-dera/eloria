@@ -121,7 +121,10 @@
 
   function close() {
     app.palette = null;
-    setTimeout(() => editors.active()?.focus(), 10);
+    // Back to the note, unless something else took the focus meanwhile (palette reopened, window).
+    setTimeout(() => {
+      if (!app.palette && !document.activeElement?.closest("[role=dialog], [role=menu]")) editors.active()?.focus();
+    }, 10);
   }
 
   function choose(r: Row | undefined, e?: KeyboardEvent | MouseEvent) {

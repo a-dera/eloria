@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t, translateError } from "../lib/i18n.svelte";
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import { EditorView } from "@codemirror/view";
   import { EditorState } from "@codemirror/state";
   import { app } from "../lib/state.svelte";
@@ -20,7 +20,7 @@
   let deleted = false;
   let saving = false;
   let loadError = $state("");
-  let titleValue = $state(stem(tab.path ?? ""));
+  let titleValue = $state(untrack(() => stem(tab.path ?? "")));
   let isFiche = $state(false);
   let ready = $state(false);
 
@@ -102,7 +102,9 @@
   }
 
   const handle: EditorHandle = {
-    tabId: tab.id,
+    get tabId() {
+      return tab.id;
+    },
     get path() {
       return tab.path ?? "";
     },
@@ -279,7 +281,9 @@
       ready = true;
       if (visible && app.activePane === paneIndex) {
         editors.activeId = tab.id;
-        view.focus();
+        // The note is read asynchronously: a palette or a window opened meanwhile keeps
+        // the focus (otherwise what is typed there would land in the note).
+        if (!document.activeElement?.closest("[role=dialog], [role=menu]")) view.focus();
       }
     } catch (e) {
       loadError = translateError(e);

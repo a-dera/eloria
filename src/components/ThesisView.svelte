@@ -74,6 +74,8 @@
               <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path d="M0,0 L10,5 L0,10 z" class="ah" />
               </marker>
+              <!-- The progress bar follows the rounded corners of the box. -->
+              <clipPath id="nodeclip"><rect width={BOX_W} height={BOX_H} rx="8" /></clipPath>
             </defs>
             {#each edges as e (e.key)}
               <path class="edge" marker-end="url(#arr)" d="M{e.from.x + BOX_W},{e.from.y + BOX_H / 2} C{e.from.x + BOX_W + GAP_X / 2},{e.from.y + BOX_H / 2} {e.to.x - GAP_X / 2},{e.to.y + BOX_H / 2} {e.to.x},{e.to.y + BOX_H / 2}" />
@@ -85,7 +87,7 @@
                 <rect width={BOX_W} height={BOX_H} rx="8" />
                 <text x="10" y="20" class="nt">{id.toUpperCase()} · {short(c.title.replace(/^chapitre\s*\d+\s*[·:.-]\s*/i, ""))}</text>
                 <text x="10" y="38" class="ns">{c.status || "—"}{c.target ? ` · ${pct(c)} %` : ""}</text>
-                {#if c.target}<rect x="0" y={BOX_H - 4} width={(BOX_W * pct(c)) / 100} height="4" class="bar" />{/if}
+                {#if c.target}<rect x="0" y={BOX_H - 4} width={(BOX_W * pct(c)) / 100} height="4" class="bar" clip-path="url(#nodeclip)" />{/if}
               </g>
             {/each}
           </svg>
@@ -377,11 +379,18 @@
     color: var(--text-faint);
     padding: 4px 8px 4px 0;
     border-bottom: 1px solid var(--line);
+    white-space: nowrap;
   }
   td {
     padding: 6px 8px 6px 0;
     border-bottom: 1px solid var(--line);
     vertical-align: top;
+  }
+  /* Short columns (status, chapters, count) stay on one line; the question wraps. */
+  td:nth-child(2),
+  td:nth-child(3),
+  td:nth-child(5) {
+    white-space: nowrap;
   }
   .srcs {
     display: flex;

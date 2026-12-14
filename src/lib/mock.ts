@@ -25,6 +25,15 @@ const raw = import.meta.glob("/examples/demo-vault/**/*.md", { query: "?raw", im
 
 const files = new Map<string, string>();
 const mtimes = new Map<string, number>();
+/** Version history: the text before each change (newest first), as the core keeps it. */
+const versions = new Map<string, { id: string; timestamp: number; content: string }[]>();
+function snapshot(path: string, content: string) {
+  const list = versions.get(path) ?? [];
+  if (list[0]?.content === content) return null;
+  const v = { id: `v${Date.now()}-${list.length}`, timestamp: Math.floor(Date.now() / 1000), content };
+  versions.set(path, [v, ...list].slice(0, 30));
+  return v.id;
+}
 for (const [k, v] of Object.entries(raw)) {
   const p = k.replace("/examples/demo-vault/", "");
   files.set(p, v);
@@ -542,6 +551,7 @@ export async function mockCall(cmd: string, a: Record<string, any>): Promise<unk
       if (!files.has(a.path)) throw `Introuvable : ${a.path}`;
       return { path: a.path, content: files.get(a.path), mtime: mtimes.get(a.path) };
     case "save_note":
+      if (files.has(a.path) && files.get(a.path) !== a.content) snapshot(a.path, files.get(a.path)!);
       files.set(a.path, a.content);
       mtimes.set(a.path, Date.now());
       return Date.now();
@@ -662,11 +672,11 @@ export async function mockCall(cmd: string, a: Record<string, any>): Promise<unk
       return { nodes: g.nodes.filter((n) => keep.has(n.id)), edges: g.edges.filter((e) => keep.has(e.source) && keep.has(e.target)) };
     }
     case "history_list":
-      return [];
+      return (versions.get(a.path) ?? []).map((v) => ({ id: v.id, timestamp: v.timestamp, size: new Blob([v.content]).size }));
     case "history_read":
-      return "";
+      return versions.get(a.path)?.find((v) => v.id === a.id)?.content ?? "";
     case "history_snapshot":
-      return "demo";
+      return snapshot(a.path, a.content);
     case "templates_list":
       return [...files.keys()].filter((p) => p.startsWith("Modèles/"));
     case "template_render":
@@ -1397,9 +1407,9 @@ tags: [source]
     case "argument_new": {
       const title = String(a.title).trim();
       const p = `Thèse/Arguments/${title.replace(/[\\/:*?"<>|]/g, "-")}.md`;
-      const arg = { title, claim: "", arguments: [{ title: "", text: "", evidence: [], rebuttal: "" }], objections: [{ title: "", text: "", evidence: [], rebuttal: "" }], conclusion: "" };
+      const arg = { title, claim: title, arguments: [{ title: "", text: "", evidence: [], rebuttal: "" }], objections: [{ title: "", text: "", evidence: [], rebuttal: "" }], conclusion: "" };
       args.set(p, arg);
-      files.set(p, `---\ntype: argument\nstatut: brouillon\n---\n# ${title}\n\n## Affirmation\n\n`);
+      files.set(p, `---\ntype: argument\nstatut: brouillon\n---\n# ${title}\n\n## Affirmation\n\n${title}\n`);
       return p;
     }
     case "argument_load": {
@@ -1416,7 +1426,8 @@ tags: [source]
     case "argument_export": {
       const arg = args.get(String(a.path))!;
       const base = String(a.path).replace(/\.md$/, "");
-      const text = [arg.claim, ...arg.arguments.map((x, i) => `${["Premièrement", "Deuxièmement", "Enfin"][Math.min(i, 2)]}, ${x.title}. ${x.text} ${x.evidence.join(". ")}`), arg.conclusion ? `En conclusion, ${arg.conclusion}` : ""].filter(Boolean).join("\n\n");
+      const filled = arg.arguments.filter((x) => [x.title, x.text, ...x.evidence].some((v) => v.trim()));
+      const text = [arg.claim, ...filled.map((x, i) => `${["Premièrement", "Deuxièmement", "Enfin"][Math.min(i, 2)]}, ${[x.title, x.text, ...x.evidence].filter((v) => v.trim()).join(". ")}.`), arg.conclusion ? `En conclusion, ${arg.conclusion}` : ""].filter(Boolean).join("\n\n");
       const p = `${base} (texte).md`;
       files.set(p, `---\ntype: brouillon\n---\n# ${arg.title}\n\n${text}\n`);
       if (a.format === "tex") {
@@ -1454,7 +1465,7 @@ tags: [source]
       const label = a.scope === "chapter" && chap ? meta(chap).title : a.scope === "tag" ? `#${want}` : String(a.value);
       const body = items.map((p) => `- [[${p.split("/").pop()!.replace(/\.md$/, "")}]]${meta(p).frontmatter.citekey ? ` [@${meta(p).frontmatter.citekey}]` : ""}`).join("\n");
       const p = `Thèse/Plans/Plan - ${label.replace(/[\\/:*?"<>|]/g, "-")}.md`;
-      files.set(p, `---\ntype: brouillon-plan\ntags: [thèse/plan]\n---\n# Plan : ${label}\n\n> [!note] Brouillon de plan généré à partir de tes notes : réordonne, fusionne, renomme. Chaque point renvoie à sa note.\n\n## 1. Autres\n\n${body || "Aucune note dans ce périmètre."}\n`);
+      files.set(p, `---\ntype: brouillon-plan\ntags: [thèse/plan]\n---\n# Plan : ${label}\n\n> [!note] Brouillon de plan\n> Généré à partir de tes notes : réordonne, fusionne, renomme. Chaque point renvoie à sa note.\n\n## 1. Autres\n\n${body || "Aucune note dans ce périmètre."}\n`);
       return p;
     }
     case "methods_overview": {

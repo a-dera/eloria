@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import { EditorState } from "@codemirror/state";
   import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
   import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -8,9 +8,9 @@
   import { stex } from "@codemirror/legacy-modes/mode/stex";
   import { autocompletion, type CompletionContext } from "@codemirror/autocomplete";
   import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
-  import { app } from "../lib/state.svelte";
+  import { app, type MenuItem } from "../lib/state.svelte";
   import { api, isTauri } from "../lib/api";
-  import { t, tn, translateError } from "../lib/i18n.svelte";
+  import { i18n, t, tn, translateError } from "../lib/i18n.svelte";
   import type { CompileResult, TexEngine } from "../lib/types";
   import PdfView from "./PdfView.svelte";
   import Resizer from "./Resizer.svelte";
@@ -94,6 +94,67 @@
     }
   }
   const isTex = $derived(path.toLowerCase().endsWith(".tex"));
+
+  // Toolbar: when the commands no longer fit (narrow pane, split screen), they go into a
+  // "…" menu in two steps: first "Compiler à l'enregistrement", then the secondary
+  // commands. The file name and "Compiler" stay visible.
+  let barEl = $state<HTMLDivElement>();
+  let nameEl = $state<HTMLSpanElement>();
+  /** 0: everything shown; 1: compile-on-save in the menu; 2: secondary commands too. */
+  let level = $state(0);
+  // Widths measured with everything shown (level 0).
+  let fullWidth = 0;
+  let checkWidth = 0;
+  const MORE_WIDTH = 34; // "…" button and its gap
+  function measureBar() {
+    if (!barEl) return;
+    if (level === 0) {
+      fullWidth = barEl.scrollWidth + (nameEl ? nameEl.scrollWidth - nameEl.clientWidth : 0);
+      const gap = 6;
+      checkWidth = (barEl.querySelector<HTMLElement>("label.check")?.offsetWidth ?? 0) + gap;
+    }
+    const avail = barEl.clientWidth + 1;
+    level = avail >= fullWidth ? 0 : avail >= fullWidth - checkWidth + MORE_WIDTH ? 1 : 2;
+  }
+  $effect(() => {
+    if (!barEl) return;
+    const ro = new ResizeObserver(measureBar);
+    ro.observe(barEl);
+    return () => ro.disconnect();
+  });
+  // The commands change (engine found, language): measured again in full.
+  $effect(() => {
+    void engine;
+    void i18n.lang;
+    level = 0;
+    tick().then(measureBar);
+  });
+  function barMenu(e: MouseEvent) {
+    const items: MenuItem[] = [{ label: t("Compiler à l'enregistrement"), icon: autoCompile ? "check" : undefined, run: () => { autoCompile = !autoCompile; } }];
+    if (level > 1)
+      items.push(
+        { label: "", separator: true },
+        { label: t("Avant soumission"), icon: "list", run: () => { app.checkFor = { kind: "checklist", path }; } },
+        { label: t("Similarité"), icon: "search", run: () => { app.checkFor = { kind: "similarite", path }; } },
+        { label: t("Voir dans le PDF"), icon: "pdf", run: syncForward },
+        { label: t("Outils"), icon: "table", run: () => { app.latexToolsFor = { path, tab: "formules" }; } },
+        { label: t("Assistant"), icon: "zap", run: () => app.openScience() },
+      );
+    app.openMenu(e, items);
+  }
+
+  // Engine path changed in the settings: the open document knows it right away (the
+  // settings are saved first, the core reads the engine path from them).
+  let enginePath: string | undefined = undefined;
+  $effect(() => {
+    const p = app.settings?.latex_path;
+    if (enginePath === undefined || p === enginePath || !isTex) {
+      enginePath = p ?? "";
+      return;
+    }
+    enginePath = p ?? "";
+    app.saveSettingsNow().then(() => api.latexEngine()).then((e) => (engine = e)).catch(() => (engine = null));
+  });
 
   /** Known citation keys (Zotero and Eloria's own sources). */
   function citekeys(): { label: string; detail: string }[] {
@@ -256,9 +317,9 @@
 </script>
 
 <div class="lx" class:hidden={!visible}>
-  <div class="bar">
+  <div class="bar" bind:this={barEl}>
     <Icon name="code" size={15} />
-    <span class="name">{path.split("/").pop()}</span>
+    <span class="name" bind:this={nameEl} title={path}>{path.split("/").pop()}</span>
     {#if dirty}<span class="faint">{t("modifié")}</span>{/if}
     <span class="grow"></span>
     {#if isTex}
@@ -268,12 +329,19 @@
       {:else if engine}
         <span class="faint" title={engine.path}>{engine.kind}</span>
       {/if}
-      <label class="check"><input type="checkbox" bind:checked={autoCompile} /> {t("Compiler à l'enregistrement")}</label>
-      <button class="btn small ghost" onclick={() => (app.checkFor = { kind: "checklist", path })}>{t("Avant soumission")}</button>
-      <button class="btn small ghost" onclick={() => (app.checkFor = { kind: "similarite", path })}>{t("Similarité")}</button>
-      <button class="btn small ghost" title={t("Montrer dans le PDF la ligne du curseur (Ctrl+Alt+J) ; double-clic dans le PDF pour revenir au source")} onclick={syncForward}>{t("Voir dans le PDF")}</button>
-      <button class="btn small ghost" title={t("Formules, tableaux, aperçu TikZ, renvois")} onclick={() => (app.latexToolsFor = { path, tab: "formules" })}>{t("Outils")}</button>
-      <button class="btn small ghost" title={t("Tableau, équation, TikZ, formule, cohérence des citations (IA)")} onclick={() => app.openScience()}>{t("Assistant")}</button>
+      {#if level === 0}
+        <label class="check"><input type="checkbox" bind:checked={autoCompile} /> {t("Compiler à l'enregistrement")}</label>
+      {/if}
+      {#if level < 2}
+        <button class="btn small ghost" onclick={() => (app.checkFor = { kind: "checklist", path })}>{t("Avant soumission")}</button>
+        <button class="btn small ghost" onclick={() => (app.checkFor = { kind: "similarite", path })}>{t("Similarité")}</button>
+        <button class="btn small ghost" title={t("Montrer dans le PDF la ligne du curseur (Ctrl+Alt+J) ; double-clic dans le PDF pour revenir au source")} onclick={syncForward}>{t("Voir dans le PDF")}</button>
+        <button class="btn small ghost" title={t("Formules, tableaux, aperçu TikZ, renvois")} onclick={() => (app.latexToolsFor = { path, tab: "formules" })}>{t("Outils")}</button>
+        <button class="btn small ghost" title={t("Tableau, équation, TikZ, formule, cohérence des citations (IA)")} onclick={() => app.openScience()}>{t("Assistant")}</button>
+      {/if}
+      {#if level > 0}
+        <button class="icon-btn more" title={t("Plus d'actions")} aria-label={t("Plus d'actions")} onclick={barMenu}><Icon name="more" /></button>
+      {/if}
       <button class="btn small primary" disabled={compiling || !engine} onclick={compile} title={t("Compiler (Ctrl+Entrée)")}>{compiling ? t("Compilation…") : t("Compiler")}</button>
     {/if}
   </div>
@@ -295,7 +363,7 @@
         {:else}
           <div class="placeholder">
             {#if engine === null}
-              <p>{t("La compilation se fait sur ton ordinateur, sans Overleaf ni service en ligne. Installe Tectonic (un seul fichier, environ 30 Mo ; les paquets LaTeX sont téléchargés au premier usage puis gardés en cache), ou MiKTeX / TeX Live.")}</p>
+              <p>{t("La compilation se fait sur ton ordinateur, sans Overleaf ni service en ligne. Installe Tectonic (un seul fichier, environ 30 Mo ; les paquets LaTeX sont téléchargés au premier usage puis gardés en cache), ou MiKTeX / TeX Live.")}</p>
             {:else}
               <p>{t("Compile (Ctrl+Entrée) pour voir le PDF ici.")}</p>
             {/if}
@@ -436,8 +504,12 @@
     height: 100%;
     font: 14px/1.55 var(--font-mono);
   }
-  .src :global(.cm-content) {
+  /* A code editor: it fills its pane, with a narrow margin (not the note's reading column). */
+  .src :global(.cm-editor .cm-scroller .cm-content) {
     font-family: var(--font-mono);
+    max-width: none;
+    margin: 0;
+    padding: 10px 14px 40vh !important;
   }
   /* Source code stays next to its line numbers. */
   .src :global(.cm-editor .cm-content) {

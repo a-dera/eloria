@@ -5,6 +5,7 @@
   import type { ArgPoint, ArgumentMap } from "../lib/types";
   import { debounce } from "../lib/util";
   import Icon from "./Icon.svelte";
+  import { tick } from "svelte";
 
   // Argument map: claim, arguments and evidence, objections and answers,
   // conclusion. Every change rewrites the note (readable Markdown); cited keys
@@ -15,6 +16,13 @@
   let saving = $state<"" | "pending" | "saved">("");
   let error = $state("");
   let loaded = "";
+
+  /** After a field is added: it takes the focus, so that typing goes straight in. */
+  async function focusLast(scope: Element | null, sel: string) {
+    await tick();
+    const all = scope?.querySelectorAll<HTMLElement>(sel);
+    all?.[all.length - 1]?.focus();
+  }
 
   async function load() {
     try {
@@ -31,7 +39,7 @@
     load();
   });
 
-  const save = debounce(async (snapshot: string) => {
+  async function saveNow(snapshot: string) {
     try {
       unknown = await api.argumentSave(path, JSON.parse(snapshot));
       loaded = snapshot;
@@ -39,7 +47,8 @@
     } catch (e) {
       app.toast(translateError(e), "error");
     }
-  }, 600);
+  }
+  const save = debounce(saveNow, 600);
   $effect(() => {
     if (!arg) return;
     const s = JSON.stringify(arg);
@@ -52,6 +61,11 @@
   const bad = (s: string) => unknown.some((k) => s.includes(`@${k}`));
 
   async function exportAs(format: "md" | "tex") {
+    // The last edits (still waiting to be saved) go into the exported text.
+    if (arg && JSON.stringify(arg) !== loaded) {
+      save.cancel();
+      await saveNow(JSON.stringify(arg));
+    }
     try {
       const p = await api.argumentExport(path, format);
       await app.refresh();
@@ -101,10 +115,10 @@
                 <button class="icon-btn" aria-label={t("Retirer la preuve {n}", { n: j + 1 })} onclick={() => p.evidence.splice(j, 1)}><Icon name="x" size={12} /></button>
               </div>
             {/each}
-            <button class="btn small ghost" onclick={() => p.evidence.push("")}>{t("+ Preuve")}</button>
+            <button class="btn small ghost" onclick={(e) => { p.evidence.push(""); focusLast(e.currentTarget.closest(".node"), ".ev input"); }}>{t("+ Preuve")}</button>
           </section>
         {/each}
-        <button class="add" onclick={() => arg!.arguments.push(blank())}>{t("+ Argument")}</button>
+        <button class="add" onclick={(e) => { arg!.arguments.push(blank()); focusLast(e.currentTarget.parentElement, ".node > input"); }}>{t("+ Argument")}</button>
       </div>
     </div>
 
@@ -123,7 +137,7 @@
             <textarea rows="2" class:bad={bad(p.rebuttal)} bind:value={p.rebuttal} placeholder={t("Ta réponse, avec ses sources")} aria-label={t("Réponse à l'objection {n}", { n: i + 1 })}></textarea>
           </section>
         {/each}
-        <button class="add" onclick={() => arg!.objections.push(blank())}>{t("+ Objection")}</button>
+        <button class="add" onclick={(e) => { arg!.objections.push(blank()); focusLast(e.currentTarget.parentElement, ".node > input"); }}>{t("+ Objection")}</button>
       </div>
     </div>
 

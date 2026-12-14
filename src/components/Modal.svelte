@@ -2,14 +2,15 @@
   import { t } from "../lib/i18n.svelte";
   import type { Snippet } from "svelte";
   import Icon from "./Icon.svelte";
+  import { editors } from "../lib/editor/registry";
 
   // `top`: the window stays at the top of the screen instead of the middle, for
   // a window whose content grows (search results): it does not jump when they arrive.
   let { title, onclose, width = 640, top = false, children, footer }: { title: string; onclose: () => void; width?: number; top?: boolean; children: Snippet; footer?: Snippet } = $props();
 
   // The window takes the focus (its [autofocus] field, or itself): otherwise the keys
-  // went on to the editor behind it (Ctrl+, from a note) or to the ribbon. On closing,
-  // the focus goes back where it was, unless an action moved it elsewhere.
+  // went on to the note behind it (Ctrl+, from a note) or to the ribbon, and the editor's
+  // formatting bar stayed over the window. On closing, the focus goes back where it was.
   let modalEl = $state<HTMLDivElement>();
   $effect(() => {
     const el = modalEl;
@@ -18,8 +19,14 @@
     if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>("[autofocus]") ?? el).focus({ preventScroll: true });
     return () => {
       const now = document.activeElement;
-      if ((now === document.body || el.contains(now)) && opener?.isConnected && opener !== document.body && opener.offsetParent !== null)
-        opener.focus({ preventScroll: true });
+      // Something else took the focus meanwhile (another window): left alone.
+      if (now && now !== document.body && !el.contains(now)) return;
+      if (opener?.isConnected && opener !== document.body && opener.offsetParent !== null) opener.focus({ preventScroll: true });
+      // Opened from a menu (its entry is gone): back to the note.
+      else
+        setTimeout(() => {
+          if (!document.activeElement || document.activeElement === document.body) editors.active()?.focus();
+        }, 0);
     };
   });
 </script>

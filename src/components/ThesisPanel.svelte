@@ -51,12 +51,16 @@
   const totalTarget = $derived(chapters.reduce((s, c) => s + c.target, 0));
 
   async function newChapter() {
-    const id = await app.ask(t("Identifiant du chapitre (ex. ch3)"), `ch${chapters.length + 1}`);
+    // First free identifier (ch1 and ch3 exist: ch2, not a second ch3).
+    let n = 1;
+    while (chapters.some((c) => c.id.toLowerCase() === `ch${n}`)) n++;
+    const id = await app.ask(t("Identifiant du chapitre (ex. ch3)"), `ch${n}`);
     if (!id) return;
     const title = await app.ask(t("Titre du chapitre"), "");
     if (title === null) return;
     const content = `---\ntype: chapitre\nchapitre: ${id}\nobjectif: 10000\nstatut: plan\ndepend_de: []\ntags: [thèse/${id}]\n---\n# ${title || id}\n\n## ${t("Objectifs")}\n\n- [ ] \n\n`;
-    app.newNote("Thèse", `${id.toUpperCase()} - ${title || t("Sans titre")}`, content);
+    // Same folder as research questions and arguments (translated with the interface).
+    app.newNote(t("Thèse"), `${id.toUpperCase()} - ${title || t("Sans titre")}`, content);
   }
 
   const kind = (n: NoteMeta) => String(n.frontmatter.type ?? "note");
@@ -64,7 +68,7 @@
 
 <div class="panel-title">
   <span class="grow">{t("Thèse")}</span>
-  <button class="icon-btn" title={t("Espace thèse : ordre, objectifs, questions")} aria-label={t("Espace thèse")} onclick={() => app.openView("these")}><Icon name="graph" /></button>
+  <button class="icon-btn" title={t("Espace thèse : ordre, objectifs, questions")} aria-label={t("Espace thèse")} onclick={() => app.openView("these")}><Icon name="flag" /></button>
   <button class="icon-btn" title={t("Nouvelle question de recherche")} aria-label={t("Nouvelle question de recherche")} onclick={() => app.newQuestion()}><Icon name="list" /></button>
   <button class="icon-btn" title={t("Nouveau chapitre")} aria-label={t("Nouveau chapitre")} onclick={newChapter}><Icon name="plus" /></button>
 </div>

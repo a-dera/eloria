@@ -37,9 +37,10 @@
     requestAnimationFrame(() => {
       if (!menuEl || !app.menu) return;
       const r = menuEl.getBoundingClientRect();
+      // A menu taller than the window scrolls (max-height) and starts at its top.
       menuPos = {
-        x: Math.min(app.menu.x, window.innerWidth - r.width - 8),
-        y: Math.min(app.menu.y, window.innerHeight - r.height - 8),
+        x: Math.max(8, Math.min(app.menu.x, window.innerWidth - r.width - 8)),
+        y: Math.max(8, Math.min(app.menu.y, window.innerHeight - r.height - 8)),
       };
       menuEl.querySelector<HTMLButtonElement>("button.mi:not(:disabled)")?.focus({ preventScroll: true });
     });
@@ -248,6 +249,8 @@
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     padding: 4px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
   }
   .mi {
     display: flex;

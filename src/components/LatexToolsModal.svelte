@@ -190,7 +190,7 @@
         <label class="ck"><input type="checkbox" bind:checked={header} /> {t("Première ligne = en-tête")}</label>
         {#if isTex}
           <input class="input" placeholder={t("Légende")} aria-label={t("Légende")} bind:value={caption} />
-          <input class="input lbl" placeholder={t("étiquette")} aria-label={t("Étiquette")} bind:value={label} />
+          <input class="input lbl" placeholder={t("Étiquette")} aria-label={t("Étiquette")} bind:value={label} />
         {/if}
       </div>
       <div class="grid" style:grid-template-columns="repeat({cells[0]?.length ?? 1}, minmax(70px, 1fr))">
@@ -253,8 +253,13 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-height: 72vh;
+    /* Same height for every tab: the window does not jump when switching tabs. */
+    height: min(540px, 72vh);
     overflow: auto;
+  }
+  /* The body scrolls as a whole: its parts keep their height instead of being squeezed. */
+  .body > :global(*) {
+    flex-shrink: 0;
   }
   .tabs {
     display: flex;
@@ -372,6 +377,12 @@
   }
   .tbar input[type="number"] {
     width: 56px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-s);
+    background: var(--bg-raised);
+    color: var(--text);
+    font: 13px var(--font-ui);
+    padding: 4px 6px;
   }
   .tbar .lbl {
     width: 140px;

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from "../lib/state.svelte";
-  import { readingTime } from "../lib/util";
+  import { fmtDate, readingTime } from "../lib/util";
   import { locale, t, tn } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
   import { extState } from "../lib/extensions.svelte";
@@ -23,7 +23,7 @@
   <button
     class="zsync"
     class:busy={app.zoteroSyncing}
-    title={app.zoteroStatus?.last_sync ? t("Dernière synchronisation : {when}. Cliquer pour synchroniser.", { when: app.zoteroStatus.last_sync }) : t("Synchroniser Zotero")}
+    title={app.zoteroStatus?.last_sync ? t("Dernière synchronisation : {when}. Cliquer pour synchroniser.", { when: fmtDate(app.zoteroStatus.last_sync) }) : t("Synchroniser Zotero")}
     onclick={() => app.zoteroSync()}
     disabled={app.zoteroSyncing}
   >

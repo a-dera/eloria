@@ -779,12 +779,15 @@ class AppState {
 
   // ----------------------------------------------------------- fichiers
 
-  async newNote(folder?: string, name = "Sans titre", content?: string, opts: { otherPane?: boolean } = {}) {
+  async newNote(folder?: string, name?: string, content?: string, opts: { otherPane?: boolean } = {}) {
+    const untitled = name === undefined;
+    name ??= t("Sans titre");
     const f = folder ?? (this.activeNotePath ? dirname(this.activeNotePath) : "");
     const path = await api.createNote(f, name, content ?? "");
     await this.refresh();
     await this.openNote(path, { newTab: true, ...opts });
-    if (name === "Sans titre") setTimeout(() => document.querySelector<HTMLInputElement>(".note-title-input")?.select(), 80);
+    // The new note's name is selected, ready to be typed (not the name of another open tab).
+    if (untitled) setTimeout(() => document.querySelector<HTMLInputElement>(".pane.active .view.shown .note-title-input")?.select(), 80);
     return path;
   }
 
