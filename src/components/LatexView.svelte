@@ -363,7 +363,7 @@
         {:else}
           <div class="placeholder">
             {#if engine === null}
-              <p>{t("La compilation se fait sur ton ordinateur, sans Overleaf ni service en ligne. Installe Tectonic (un seul fichier, environ 30 Mo ; les paquets LaTeX sont téléchargés au premier usage puis gardés en cache), ou MiKTeX / TeX Live.")}</p>
+              <p>{t("La compilation se fait sur ton ordinateur, sans Overleaf ni service en ligne. Installe Tectonic (un seul fichier, environ 30 Mo ; les paquets LaTeX sont téléchargés au premier usage puis gardés en cache), ou MiKTeX / TeX Live.")}</p>
             {:else}
               <p>{t("Compile (Ctrl+Entrée) pour voir le PDF ici.")}</p>
             {/if}

@@ -187,6 +187,16 @@ fn sentence(s: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
+/// Whitespace (line breaks included) reduced to single spaces.
+fn squash(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Point with nothing written in it.
+fn is_blank(p: &Point) -> bool {
+    p.title.trim().is_empty() && p.text.trim().is_empty() && p.rebuttal.trim().is_empty() && p.evidence.iter().all(|e| e.trim().is_empty())
+}
+
 /// Paragraphs of the continuous text (Markdown, `[@key]` citations kept).
 pub fn prose(a: &Argument, lang: Lang) -> Vec<String> {
     let fr = lang == Lang::Fr;
@@ -195,29 +205,35 @@ pub fn prose(a: &Argument, lang: Lang) -> Vec<String> {
     if !a.claim.trim().is_empty() {
         out.push(sentence(&a.claim.split_whitespace().collect::<Vec<_>>().join(" ")));
     }
-    let n = a.arguments.len();
-    for (i, p) in a.arguments.iter().enumerate() {
+    // Points left empty in the map (a card just added) give no paragraph.
+    let args: Vec<&Point> = a.arguments.iter().filter(|p| !is_blank(p)).collect();
+    let n = args.len();
+    for (i, p) in args.iter().enumerate() {
         let conn = if n > 1 && i == n - 1 { order[order.len() - 1] } else { order[i.min(order.len() - 2)] };
-        let mut para = format!("{conn}, {}", end(&lower_first(&p.title)));
-        for part in std::iter::once(p.text.as_str()).chain(p.evidence.iter().map(String::as_str)) {
-            let part = part.split_whitespace().collect::<Vec<_>>().join(" ");
-            if !part.is_empty() {
-                para.push(' ');
-                para.push_str(&sentence(&part));
-            }
+        // The title opens the paragraph; without one, the explanation or the first evidence does.
+        let mut parts = [p.title.as_str(), p.text.as_str()].into_iter().chain(p.evidence.iter().map(String::as_str)).map(squash).filter(|s| !s.is_empty());
+        let mut para = format!("{conn}, {}", end(&lower_first(&parts.next().unwrap_or_default())));
+        for part in parts {
+            para.push(' ');
+            para.push_str(&sentence(&part));
         }
         out.push(para);
     }
-    for p in &a.objections {
-        let mut para = format!("{} {}", if fr { "On pourrait objecter que" } else { "One could object that" }, end(&lower_first(&p.title)));
-        for part in [p.text.as_str()] {
-            let part = part.split_whitespace().collect::<Vec<_>>().join(" ");
-            if !part.is_empty() {
-                para.push(' ');
-                para.push_str(&sentence(&part));
+    for p in a.objections.iter().filter(|p| !is_blank(p)) {
+        let mut parts = [p.title.as_str(), p.text.as_str()].into_iter().map(squash).filter(|s| !s.is_empty());
+        let r = squash(&p.rebuttal);
+        let mut para = match parts.next() {
+            Some(first) => format!("{} {}", if fr { "On pourrait objecter que" } else { "One could object that" }, end(&lower_first(&first))),
+            // Only an answer: it stands alone.
+            None => {
+                out.push(sentence(&r));
+                continue;
             }
+        };
+        for part in parts {
+            para.push(' ');
+            para.push_str(&sentence(&part));
         }
-        let r = p.rebuttal.split_whitespace().collect::<Vec<_>>().join(" ");
         if !r.is_empty() {
             para.push_str(&format!(" {} {}", if fr { "Cependant," } else { "However," }, end(&lower_first(&r))));
         }
@@ -288,5 +304,20 @@ mod tests {
         assert!(tex.starts_with("\\section{Les GNN détectent la fraude organisée}"));
         assert!(tex.contains("\\autocite[p. 4]{smith2024graph}") && tex.contains("\\autocite{abbas2026}"), "{tex}");
         assert!(!to_markdown(&a, Lang::Fr).contains('—'));
+    }
+
+    #[test]
+    fn continuous_text_skips_empty_points() {
+        let blank = Point::default();
+        let a = Argument {
+            title: "T".into(),
+            claim: "Les GNN détectent la fraude".into(),
+            arguments: vec![blank.clone(), Point { text: "les comptes mules échangent vite".into(), ..Default::default() }, blank.clone()],
+            objections: vec![blank.clone(), Point { rebuttal: "le fédéré aide".into(), ..Default::default() }],
+            conclusion: String::new(),
+        };
+        let p = prose(&a, Lang::Fr);
+        assert_eq!(p, vec!["Les GNN détectent la fraude.", "Premièrement, les comptes mules échangent vite.", "Le fédéré aide."]);
+        assert!(p.iter().all(|x| !x.contains(", .") && !x.ends_with(" .")));
     }
 }

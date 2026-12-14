@@ -1360,9 +1360,9 @@ tags: [source]
     case "argument_new": {
       const title = String(a.title).trim();
       const p = `Thèse/Arguments/${title.replace(/[\\/:*?"<>|]/g, "-")}.md`;
-      const arg = { title, claim: "", arguments: [{ title: "", text: "", evidence: [], rebuttal: "" }], objections: [{ title: "", text: "", evidence: [], rebuttal: "" }], conclusion: "" };
+      const arg = { title, claim: title, arguments: [{ title: "", text: "", evidence: [], rebuttal: "" }], objections: [{ title: "", text: "", evidence: [], rebuttal: "" }], conclusion: "" };
       args.set(p, arg);
-      files.set(p, `---\ntype: argument\nstatut: brouillon\n---\n# ${title}\n\n## Affirmation\n\n`);
+      files.set(p, `---\ntype: argument\nstatut: brouillon\n---\n# ${title}\n\n## Affirmation\n\n${title}\n`);
       return p;
     }
     case "argument_load": {
@@ -1379,7 +1379,8 @@ tags: [source]
     case "argument_export": {
       const arg = args.get(String(a.path))!;
       const base = String(a.path).replace(/\.md$/, "");
-      const text = [arg.claim, ...arg.arguments.map((x, i) => `${["Premièrement", "Deuxièmement", "Enfin"][Math.min(i, 2)]}, ${x.title}. ${x.text} ${x.evidence.join(". ")}`), arg.conclusion ? `En conclusion, ${arg.conclusion}` : ""].filter(Boolean).join("\n\n");
+      const filled = arg.arguments.filter((x) => [x.title, x.text, ...x.evidence].some((v) => v.trim()));
+      const text = [arg.claim, ...filled.map((x, i) => `${["Premièrement", "Deuxièmement", "Enfin"][Math.min(i, 2)]}, ${[x.title, x.text, ...x.evidence].filter((v) => v.trim()).join(". ")}.`), arg.conclusion ? `En conclusion, ${arg.conclusion}` : ""].filter(Boolean).join("\n\n");
       const p = `${base} (texte).md`;
       files.set(p, `---\ntype: brouillon\n---\n# ${arg.title}\n\n${text}\n`);
       if (a.format === "tex") {
@@ -1417,7 +1418,7 @@ tags: [source]
       const label = a.scope === "chapter" && chap ? meta(chap).title : a.scope === "tag" ? `#${want}` : String(a.value);
       const body = items.map((p) => `- [[${p.split("/").pop()!.replace(/\.md$/, "")}]]${meta(p).frontmatter.citekey ? ` [@${meta(p).frontmatter.citekey}]` : ""}`).join("\n");
       const p = `Thèse/Plans/Plan - ${label.replace(/[\\/:*?"<>|]/g, "-")}.md`;
-      files.set(p, `---\ntype: brouillon-plan\ntags: [thèse/plan]\n---\n# Plan : ${label}\n\n> [!note] Brouillon de plan généré à partir de tes notes : réordonne, fusionne, renomme. Chaque point renvoie à sa note.\n\n## 1. Autres\n\n${body || "Aucune note dans ce périmètre."}\n`);
+      files.set(p, `---\ntype: brouillon-plan\ntags: [thèse/plan]\n---\n# Plan : ${label}\n\n> [!note] Brouillon de plan\n> Généré à partir de tes notes : réordonne, fusionne, renomme. Chaque point renvoie à sa note.\n\n## 1. Autres\n\n${body || "Aucune note dans ce périmètre."}\n`);
       return p;
     }
     case "methods_overview": {

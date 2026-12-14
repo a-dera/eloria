@@ -64,7 +64,7 @@
 
 <div class="panel-title">
   <span class="grow">{t("Thèse")}</span>
-  <button class="icon-btn" title={t("Espace thèse : ordre, objectifs, questions")} aria-label={t("Espace thèse")} onclick={() => app.openView("these")}><Icon name="graph" /></button>
+  <button class="icon-btn" title={t("Espace thèse : ordre, objectifs, questions")} aria-label={t("Espace thèse")} onclick={() => app.openView("these")}><Icon name="flag" /></button>
   <button class="icon-btn" title={t("Nouvelle question de recherche")} aria-label={t("Nouvelle question de recherche")} onclick={() => app.newQuestion()}><Icon name="list" /></button>
   <button class="icon-btn" title={t("Nouveau chapitre")} aria-label={t("Nouveau chapitre")} onclick={newChapter}><Icon name="plus" /></button>
 </div>

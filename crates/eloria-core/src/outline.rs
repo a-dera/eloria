@@ -64,8 +64,9 @@ pub fn group(docs: &[OutlineDoc], exclude_tags: &[String]) -> Vec<(String, Vec<u
 pub fn render(title: &str, docs: &[OutlineDoc], exclude_tags: &[String], lang: Lang) -> String {
     let mut md = format!("# {title}\n\n");
     md.push_str(lang.pick(
-        "> [!note] Brouillon de plan généré à partir de tes notes : réordonne, fusionne, renomme. Chaque point renvoie à sa note.\n\n",
-        "> [!note] Draft outline generated from your notes: reorder, merge, rename. Each point links to its note.\n\n",
+        // A short callout title, the explanation as its body (not all of it in bold).
+        "> [!note] Brouillon de plan\n> Généré à partir de tes notes : réordonne, fusionne, renomme. Chaque point renvoie à sa note.\n\n",
+        "> [!note] Draft outline\n> Generated from your notes: reorder, merge, rename. Each point links to its note.\n\n",
     ));
     let groups = group(docs, exclude_tags);
     for (n, (label, idx)) in groups.iter().enumerate() {
@@ -151,6 +152,8 @@ mod tests {
         // The source "@a" is covered by its reading note.
         assert!(!md.contains("[[@a]]"));
         assert!(md.contains("## 3. Autres\n\n- [[Divers]]"));
+        // Short callout title; the explanation is its body.
+        assert!(md.starts_with("# Plan du chapitre 2\n\n> [!note] Brouillon de plan\n> Généré à partir de tes notes"), "{md}");
         assert!(!md.contains('—'));
     }
 

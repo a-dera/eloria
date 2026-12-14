@@ -210,6 +210,8 @@ function buildInline(view: EditorView): DecorationSet {
             const tgt = child(node, "WikiLinkTarget");
             if (!tgt) return false;
             const raw = doc.sliceString(tgt.from, tgt.to);
+            // Empty link (template placeholder, "[[" just typed): left as typed, not a link to nowhere.
+            if (!raw.trim()) return false;
             const { target, heading, alias } = parseWikiTarget(raw);
             if (isActive(ref.from, ref.to)) {
               pushMark(decos, { class: "cm-wikilink-raw" }, tgt.from, tgt.to);

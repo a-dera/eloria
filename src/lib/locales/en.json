@@ -742,7 +742,7 @@
   "Compiler (Ctrl+Entrée)": "Compile (Ctrl+Enter)",
   "Compilation…": "Compiling…",
   "Compiler": "Compile",
-  "La compilation se fait sur ton ordinateur, sans Overleaf ni service en ligne. Installe Tectonic (un seul fichier, environ 30 Mo ; les paquets LaTeX sont téléchargés au premier usage puis gardés en cache), ou MiKTeX / TeX Live.": "Compilation runs on your computer, without Overleaf or any online service. Install Tectonic (a single file, about 30 MB; LaTeX packages are downloaded on first use and then cached), or MiKTeX / TeX Live.",
+  "La compilation se fait sur ton ordinateur, sans Overleaf ni service en ligne. Installe Tectonic (un seul fichier, environ 30 Mo ; les paquets LaTeX sont téléchargés au premier usage puis gardés en cache), ou MiKTeX / TeX Live.": "Compilation runs on your computer, without Overleaf or any online service. Install Tectonic (a single file, about 30 MB; LaTeX packages are downloaded on first use and then cached), or MiKTeX / TeX Live.",
   "Compile (Ctrl+Entrée) pour voir le PDF ici.": "Compile (Ctrl+Enter) to see the PDF here.",
   "PDF produit en {s} s": "PDF built in {s} s",
   "Échec de la compilation": "Compilation failed",
