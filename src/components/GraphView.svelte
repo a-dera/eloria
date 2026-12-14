@@ -110,7 +110,8 @@
       neighbors.get(e.source)!.add(e.target);
       neighbors.get(e.target)!.add(e.source);
     }
-    stats = { nodes: nodes.filter((n) => n.kind !== "tag").length, tags: nodes.filter((n) => n.kind === "tag").length, edges: links.length };
+    // Tags and missing notes are nodes, not notes.
+    stats = { nodes: nodes.filter((n) => n.kind !== "tag" && n.kind !== "missing").length, tags: nodes.filter((n) => n.kind === "tag").length, edges: links.length };
     groups = [...new Set(nodes.filter((n) => n.kind === "note" && n.group).map((n) => n.group))];
     fitted = old.size > 0;
     ticks = 0;

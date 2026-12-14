@@ -754,9 +754,11 @@ export async function mockCall(cmd: string, a: Record<string, any>): Promise<unk
       return zoteroEmpty ? { data_dir: null, api: false } : { data_dir: "C:/Users/demo/Zotero", api: false };
     case "zotero_sync":
       if (zoteroEmpty) throw "Zotero : base zotero.sqlite introuvable. Indique son dossier dans les réglages.";
+      localStorage.removeItem("eloria:demo-zotero-empty");
       return { items: zitems.length, annotations: zann.length, collections: 3, last_sync: new Date().toISOString(), source: "démo" };
     case "zotero_status":
-      if (zoteroEmpty) return { items: 0, annotations: 0, collections: 0, last_sync: null, source: null };
+      // Demo of an index rebuilt without its Zotero mirror (until the next sync).
+      if (zoteroEmpty || localStorage.getItem("eloria:demo-zotero-empty") === "1") return { items: 0, annotations: 0, collections: 0, last_sync: null, source: null };
       return { items: zitems.length, annotations: zann.length, collections: 3, last_sync: new Date().toISOString(), source: "démo" };
     case "zotero_collections":
       if (zoteroEmpty) return [];

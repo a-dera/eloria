@@ -372,6 +372,9 @@
           <span class="crumb">{part}</span><span class="sep">/</span>
         {/each}
       {/if}
+      <!-- The hidden copy of the name sizes the field: "ch" units clip wide letters. -->
+      <span class="title-wrap">
+      <span class="title-sizer" aria-hidden="true">{titleValue || " "}</span>
       <input
         class="note-title-input"
         bind:value={titleValue}
@@ -389,8 +392,8 @@
           }
         }}
         onblur={commitTitle}
-        style:width="{Math.max(6, titleValue.length + 1)}ch"
       />
+      </span>
     </div>
     <div class="actions">
       {#if app.noteByPath(tab.path)?.frontmatter.type === "revue"}
@@ -477,17 +480,34 @@
   .sep {
     opacity: 0.6;
   }
+  .title-wrap {
+    display: grid;
+    flex: 0 1 auto;
+    min-width: 6ch;
+    max-width: 100%;
+  }
+  .title-sizer,
+  .note-title-input {
+    grid-area: 1 / 1;
+    font: inherit;
+    font-weight: 600;
+    font-size: 12.5px;
+    padding: 3px 5px;
+    min-width: 0;
+  }
+  .title-sizer {
+    visibility: hidden;
+    white-space: pre;
+    overflow: hidden;
+    /* Room for the caret at the end of the name. */
+    padding-right: 8px;
+  }
   .note-title-input {
     border: 0;
     background: transparent;
     color: var(--text);
-    font-weight: 600;
-    font-size: 12.5px;
-    padding: 3px 5px;
     border-radius: 4px;
-    min-width: 6ch;
-    max-width: 100%;
-    flex: 0 0 auto;
+    width: 100%;
     outline: none;
     user-select: text;
   }

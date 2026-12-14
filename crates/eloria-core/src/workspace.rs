@@ -560,19 +560,38 @@ impl Workspace {
 
     /// Reindexes a file changed outside the application.
     pub fn refresh_path(&self, rel: &str) -> Result<()> {
-        if rel.ends_with(".md") && self.vault.exists(rel) {
-            let c = self.vault.read(rel)?;
-            let m = self.vault.mtime(rel)?;
-            // Our own write (already indexed): nothing to redo.
-            if self.index.mtime_of(rel)? == Some(m) {
-                return Ok(());
+        let full = self.vault.resolve(rel)?;
+        if full.is_dir() {
+            // An existing folder. Windows reports a folder as modified when a file is
+            // created or removed inside it: its notes must stay indexed. A folder moved
+            // into the vault arrives whole: its new notes are indexed here.
+            let prefix = if rel.trim_matches('/').is_empty() { String::new() } else { format!("{}/", rel.trim_matches('/')) };
+            let mut changed = false;
+            for (p, m) in self.vault.list_notes() {
+                if p.starts_with(&prefix) && self.index.mtime_of(&p)? != Some(m) {
+                    let c = self.vault.read(&p)?;
+                    self.index.update_note(&p, &c, m)?;
+                    changed = true;
+                }
             }
-            self.index.update_note(rel, &c, m)?;
-            return Ok(());
-        } else {
-            self.index.remove(rel)?;
-            self.index.remove_prefix(rel)?;
+            return if changed { self.index.resolve_links() } else { Ok(()) };
         }
+        if full.is_file() {
+            if rel.ends_with(".md") {
+                let c = self.vault.read(rel)?;
+                let m = self.vault.mtime(rel)?;
+                // Our own write (already indexed): nothing to redo.
+                if self.index.mtime_of(rel)? == Some(m) {
+                    return Ok(());
+                }
+                self.index.update_note(rel, &c, m)?;
+            }
+            // Other files (PDF, image, .tex) are not in the index.
+            return Ok(());
+        }
+        // Gone: a note, or a whole folder.
+        self.index.remove(rel)?;
+        self.index.remove_prefix(rel)?;
         self.index.resolve_links()
     }
 
@@ -2995,12 +3014,19 @@ impl Workspace {
     }
 
     /// Search in PDF text: (source, PDF, excerpt), the sources whose PDF
-    /// contains the query.
+    /// contains the query. Each PDF comes once, even when a source and its reading
+    /// note both point to it (the interface keys the results by PDF).
     pub fn search_pdf_text(&self, query: &str, limit: usize) -> Result<Vec<(String, String, String)>> {
         let mut out = Vec::new();
+        let mut seen = HashSet::new();
         for n in self.index.all_notes()? {
             let Some(p) = n.frontmatter.get("pdf").and_then(|v| v.as_str()) else { continue };
+            let key = p.replace('\\', "/").to_lowercase();
+            if seen.contains(&key) {
+                continue;
+            }
             let Some(text) = self.pdf_text(p) else { continue };
+            seen.insert(key);
             if let Some(s) = crate::pdfimport::snippet(&text, query, 160) {
                 out.push((n.path.clone(), p.to_string(), s));
                 if out.len() >= limit {
@@ -4176,6 +4202,38 @@ Pain, lait.").unwrap();
     }
 
     #[test]
+    fn folder_events_keep_their_notes() {
+        let d = tempfile::tempdir().unwrap();
+        let ws = Workspace::open(d.path()).unwrap();
+        let a = ws.create_note("Sources/thesis", "A", "# A\n").unwrap();
+        let b = ws.create_note("Sources/thesis", "B", "# B\n\n[[A]]\n").unwrap();
+        let paths = |ws: &Workspace| ws.index.all_notes().unwrap().into_iter().map(|n| n.path).collect::<Vec<_>>();
+        // A note created inside the folder: Windows reports the file, then the
+        // folder and its parent as modified. The other notes stay indexed.
+        std::fs::write(d.path().join("Sources/thesis/C.md"), "# C\n").unwrap();
+        for rel in ["Sources/thesis/C.md", "Sources/thesis", "Sources", ""] {
+            ws.refresh_path(rel).unwrap();
+        }
+        let p = paths(&ws);
+        for want in [&a, &b, &"Sources/thesis/C.md".to_string()] {
+            assert!(p.contains(want), "{want} missing from {p:?}");
+        }
+        assert_eq!(ws.index.backlinks(&a).unwrap().len(), 1);
+        // A folder moved into the vault: its notes come with the folder event.
+        std::fs::create_dir_all(d.path().join("Moved/Sub")).unwrap();
+        std::fs::write(d.path().join("Moved/Sub/D.md"), "# D\n").unwrap();
+        ws.refresh_path("Moved").unwrap();
+        assert!(paths(&ws).contains(&"Moved/Sub/D.md".to_string()));
+        // A folder removed: its notes leave the index; a non-note file changes nothing.
+        std::fs::remove_dir_all(d.path().join("Moved")).unwrap();
+        ws.refresh_path("Moved").unwrap();
+        std::fs::write(d.path().join("Sources/thesis/paper.pdf"), b"%PDF").unwrap();
+        ws.refresh_path("Sources/thesis/paper.pdf").unwrap();
+        let p = paths(&ws);
+        assert!(!p.iter().any(|x| x.starts_with("Moved/")) && p.contains(&a) && p.contains(&b), "{p:?}");
+    }
+
+    #[test]
     fn pdf_added_and_source_completed() {
         let d = tempfile::tempdir().unwrap();
         let ws = Workspace::open(d.path()).unwrap();
@@ -4199,6 +4257,11 @@ Pain, lait.").unwrap();
         let hits = ws.search_pdf_text("comptes mules", 5).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].0, r.path);
+        // A reading note pointing to the same PDF (other case, other separator):
+        // the PDF is still listed once, as the interface keys results by PDF.
+        let same = p.replace('/', "\\").to_uppercase();
+        ws.save_note("Lecture mules.md", &format!("---\npdf: '{same}'\n---\n# Lecture\n"), 0).unwrap();
+        assert_eq!(ws.search_pdf_text("comptes mules", 5).unwrap().len(), 1);
         let passages = ws.ask_passages("comptes mules blanchir", &s, 5).unwrap();
         assert!(passages.iter().any(|x| x.text.contains("blanchir")), "{passages:?}");
         // Adding the same PDF a second time with a DOI: new source, no duplicate PDF.

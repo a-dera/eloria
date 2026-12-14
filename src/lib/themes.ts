@@ -188,6 +188,21 @@ export function previewColors(th: Theme): Record<string, string> {
 /** Custom theme of the vault: `custom:<file name>`. */
 export const CUSTOM_PREFIX = "custom:";
 
+/** Text colour on the accent: white, or a near black on a light accent
+ * (One Dark, Dracula, Nord…), whichever contrasts more (WCAG ratio). */
+export function onAccent(accent: string): string {
+  const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(accent.trim());
+  if (!m) return "#fff";
+  const hex = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
+  const lin = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const l = 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4);
+  const dark = 0.0091; // luminance of #1b1d22
+  return 1.05 / (l + 0.05) >= (l + 0.05) / (dark + 0.05) ? "#fff" : "#1b1d22";
+}
+
 export function findTheme(id: string): Theme | undefined {
   return THEMES.find((t) => t.id === id);
 }

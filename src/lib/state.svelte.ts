@@ -2,7 +2,7 @@
 
 import { api, assetUrl, isTauri, onCaptured, onVaultChanged, onZoteroChanged, pickFile, pickFolder, setWindowTitle } from "./api";
 import type { CustomTheme, ItemSummary, MirrorStatus, NoteMeta, Pane, Settings, Tab, TabKind, TreeNode, VaultInfo, Work } from "./types";
-import { applyTheme, CUSTOM_PREFIX } from "./themes";
+import { applyTheme, CUSTOM_PREFIX, onAccent } from "./themes";
 import { debounce, dirname, joinPath, stem, uid } from "./util";
 import { editors } from "./editor/registry";
 import { i18n, locale, t, tn, tk, translateError } from "./i18n.svelte";
@@ -558,6 +558,10 @@ class AppState {
       }
       this.fiches = await api.fichesMap();
     } catch {}
+    // The Zotero mirror lives in the index: after a rebuild (or a new index) it is
+    // empty while the vault still has notes from Zotero. Fill it again now rather
+    // than at the next change in Zotero.
+    if (this.zoteroStatus?.items === 0 && Object.keys(this.fiches).length > 0) void this.zoteroAutoSync();
   }
 
   private async onExternalChange(paths: string[], structural: boolean) {
@@ -1231,6 +1235,7 @@ export function applySettings(s: Settings) {
   applyTheme(s.theme, custom ? { css: custom.css, scheme: custom.scheme } : null, dark);
   const set = (k: string, v: string) => root.style.setProperty(k, v);
   set("--accent", s.accent);
+  set("--on-accent", onAccent(s.accent));
   set("--font-ui", s.font_ui);
   set("--font-editor", s.font_editor);
   set("--font-mono", s.font_mono);
