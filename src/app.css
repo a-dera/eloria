@@ -182,7 +182,7 @@ button {
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 .btn.primary:hover {
   background: color-mix(in srgb, var(--accent) 88%, #000);
@@ -719,7 +719,7 @@ body.resizing-y * {
   content: "";
   width: 0.28em;
   height: 0.55em;
-  border: solid #fff;
+  border: solid var(--on-accent, #fff);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) translate(-1px, -1px);
 }

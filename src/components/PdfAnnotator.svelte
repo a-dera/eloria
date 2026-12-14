@@ -436,6 +436,8 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
+    /* In a narrow pane (LaTeX view), the page scrolls instead of widening the window. */
+    min-width: 0;
   }
   /* Optional hint: shrinks first when the bar runs out of space. */
   .bar .hint {
@@ -482,9 +484,11 @@
     flex: 1;
     display: flex;
     min-height: 0;
+    min-width: 0;
   }
   .scroll {
     flex: 1;
+    min-width: 0;
     overflow: auto;
     position: relative;
     background: var(--bg-sunk);

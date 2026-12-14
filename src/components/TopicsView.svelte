@@ -142,6 +142,12 @@
     font-size: 14px;
     flex: 1;
     min-width: 0;
+    /* A topic named after a long file name breaks instead of covering the count. */
+    overflow-wrap: anywhere;
+  }
+  .th > .faint {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   ul {
     margin: 0;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import { EditorState } from "@codemirror/state";
   import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
   import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -86,6 +86,45 @@
     ro.observe(split);
     return () => ro.disconnect();
   });
+  // Narrow window: the secondary commands go into a "more" menu, so that
+  // Compile stays visible (the bar does not wrap and hides its scrollbar).
+  let bar = $state<HTMLDivElement>();
+  let compact = $state(false);
+  let fullW = 0; // width the bar needs with every command shown
+  function fitBar() {
+    const b = bar;
+    if (!b || !b.clientWidth) return;
+    if (!compact) {
+      if (b.scrollWidth > b.clientWidth + 1) {
+        fullW = b.scrollWidth;
+        compact = true;
+      }
+    } else if (b.clientWidth >= fullW) {
+      compact = false;
+      tick().then(fitBar);
+    }
+  }
+  $effect(() => {
+    if (!bar) return;
+    const ro = new ResizeObserver(fitBar);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  });
+  $effect(() => {
+    void [engine, compiling, dirty, visible];
+    tick().then(fitBar);
+  });
+  function moreMenu(e: MouseEvent) {
+    app.openMenu(e, [
+      { label: t("Compiler à l'enregistrement"), icon: autoCompile ? "check" : undefined, run: () => (autoCompile = !autoCompile) },
+      { separator: true, label: "" },
+      { label: t("Avant soumission"), icon: "check", run: () => (app.checkFor = { kind: "checklist", path }) },
+      { label: t("Similarité"), icon: "split", run: () => (app.checkFor = { kind: "similarite", path }) },
+      { label: t("Voir dans le PDF"), icon: "pdf", run: syncForward },
+      { label: t("Outils"), icon: "flask", run: () => (app.latexToolsFor = { path, tab: "formules" }) },
+      { label: t("Assistant"), icon: "zap", run: () => app.openScience() },
+    ]);
+  }
   function saveLayout() {
     try {
       localStorage.setItem(LAYOUT, JSON.stringify({ ratio, outHeight, outOpen }));
@@ -256,7 +295,7 @@
 </script>
 
 <div class="lx" class:hidden={!visible}>
-  <div class="bar">
+  <div class="bar" bind:this={bar}>
     <Icon name="code" size={15} />
     <span class="name">{path.split("/").pop()}</span>
     {#if dirty}<span class="faint">{t("modifié")}</span>{/if}
@@ -268,12 +307,16 @@
       {:else if engine}
         <span class="faint" title={engine.path}>{engine.kind}</span>
       {/if}
+      {#if compact}
+      <button class="icon-btn" title={t("Plus d'actions")} aria-label={t("Plus d'actions")} onclick={moreMenu}><Icon name="more" /></button>
+      {:else}
       <label class="check"><input type="checkbox" bind:checked={autoCompile} /> {t("Compiler à l'enregistrement")}</label>
       <button class="btn small ghost" onclick={() => (app.checkFor = { kind: "checklist", path })}>{t("Avant soumission")}</button>
       <button class="btn small ghost" onclick={() => (app.checkFor = { kind: "similarite", path })}>{t("Similarité")}</button>
       <button class="btn small ghost" title={t("Montrer dans le PDF la ligne du curseur (Ctrl+Alt+J) ; double-clic dans le PDF pour revenir au source")} onclick={syncForward}>{t("Voir dans le PDF")}</button>
       <button class="btn small ghost" title={t("Formules, tableaux, aperçu TikZ, renvois")} onclick={() => (app.latexToolsFor = { path, tab: "formules" })}>{t("Outils")}</button>
       <button class="btn small ghost" title={t("Tableau, équation, TikZ, formule, cohérence des citations (IA)")} onclick={() => app.openScience()}>{t("Assistant")}</button>
+      {/if}
       <button class="btn small primary" disabled={compiling || !engine} onclick={compile} title={t("Compiler (Ctrl+Entrée)")}>{compiling ? t("Compilation…") : t("Compiler")}</button>
     {/if}
   </div>

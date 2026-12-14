@@ -165,7 +165,7 @@
         {#if pdf || noteMeta?.frontmatter.pdf}<button class="btn" onclick={() => openPdf(it.title, pdf?.key)}><Icon name="pdf" size={14} /> {t("Ouvrir le PDF")}</button>{/if}
         <button class="btn primary" onclick={newFiche}><Icon name="file-plus" size={14} /> {t("Créer une fiche")}</button>
         <button class="btn" title={t("Métadonnées, texte du PDF, fiabilité, tags et liens proposés, puis fiche")} onclick={() => (app.flowFor = sourcePath ? { path: sourcePath, title: it.title } : { key: it.key, title: it.title })}>{t("Préparer…")}</button>
-        <button class="btn" onclick={() => editors.active()?.insert(`[@${it.citekey}]`)}>Citer [@{it.citekey}]</button>
+        <button class="btn" onclick={() => editors.active()?.insert(`[@${it.citekey}]`)}>{t("Citer")} [@{it.citekey}]</button>
         {#if it.doi}<button class="btn" onclick={() => api.openUrl(`https://doi.org/${it.doi}`)}>DOI</button>{/if}
         {#if sourcePath && it.doi && (!it.abstract_note || (noteMeta?.tags.length ?? 0) <= 1)}
           <button class="btn" title={t("Résumé et mots-clés depuis OpenAlex, Semantic Scholar, DataCite ou la page de l'éditeur")} onclick={() => app.completeSource(sourcePath!)}>{t("Compléter les métadonnées")}</button>

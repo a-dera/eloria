@@ -186,6 +186,7 @@ export const commands: Command[] = [
     run: async () => {
       const s = await api.rebuildIndex();
       await app.refresh();
+      await app.loadZotero();
       app.toast(tn(s.total, "Index reconstruit : {n} note", "Index reconstruit : {n} notes"), "success");
     },
   },

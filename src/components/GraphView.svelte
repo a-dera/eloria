@@ -57,7 +57,7 @@
   });
   let folder = $state("");
   let filter = $state("");
-  let stats = $state({ nodes: 0, edges: 0 });
+  let stats = $state({ notes: 0, tags: 0, edges: 0 });
 
   const PALETTE = ["#7c5cff", "#2c8c99", "#d4880f", "#c2413b", "#2f8a57", "#3a7bd5", "#b8721c", "#a43fa9", "#5b8c2a", "#8a5cd1"];
   const groupColor = new Map<string, string>();
@@ -106,7 +106,8 @@
       neighbors.get(e.source)!.add(e.target);
       neighbors.get(e.target)!.add(e.source);
     }
-    stats = { nodes: nodes.length, edges: links.length };
+    // Tags and missing notes are nodes, not notes.
+    stats = { notes: nodes.filter((n) => n.kind !== "tag" && n.kind !== "missing").length, tags: nodes.filter((n) => n.kind === "tag").length, edges: links.length };
     fitted = old.size > 0;
     ticks = 0;
     restart(old.size === 0 ? 1 : 0.4);
@@ -239,17 +240,24 @@
     ctx.textBaseline = "top";
     const fs = 11.5 / Math.max(0.7, tf.k);
     ctx.font = `500 ${fs}px ${cssVar("--font-ui")}`;
-    for (const n of nodes) {
-      if (n.x === undefined) continue;
-      const important = focus ? n.id === focus.id || near!.has(n.id) : tf.k > 1.15 || n.degree >= 6 || nodes.length < 40;
-      if (!important || !match(n)) continue;
-      ctx.globalAlpha = focus && n.id !== focus.id && !near!.has(n.id) ? 0.2 : 1;
+    // Labels never overlap: the most linked nodes (and the hovered one) are
+    // labelled first, a label that would cover one already drawn is left out.
+    const candidates = nodes.filter((n) => n.x !== undefined && match(n) && (focus ? n.id === focus.id || near!.has(n.id) : tf.k > 1.15 || n.degree >= 6 || nodes.length < 40));
+    candidates.sort((a, b) => (focus ? Number(b.id === focus.id) - Number(a.id === focus.id) : 0) || b.degree - a.degree);
+    const placed: [number, number, number, number][] = [];
+    const pad = 2 / tf.k;
+    for (const n of candidates) {
       const label = n.label.length > 34 ? n.label.slice(0, 33) + "…" : n.label;
+      const half = ctx.measureText(label).width / 2 + pad;
+      const box: [number, number, number, number] = [n.x! - half, n.y! + n.r + 3 - pad, n.x! + half, n.y! + n.r + 3 + fs + pad];
+      if (placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) continue;
+      placed.push(box);
+      ctx.globalAlpha = focus && n.id !== focus.id && !near!.has(n.id) ? 0.2 : 1;
       ctx.lineWidth = 3 / tf.k;
       ctx.strokeStyle = bg;
-      ctx.strokeText(label, n.x, n.y! + n.r + 3);
+      ctx.strokeText(label, n.x!, n.y! + n.r + 3);
       ctx.fillStyle = n.kind === "tag" ? "#2c8c99" : text;
-      ctx.fillText(label, n.x, n.y! + n.r + 3);
+      ctx.fillText(label, n.x!, n.y! + n.r + 3);
     }
     ctx.globalAlpha = 1;
   }
@@ -414,7 +422,7 @@
       <label><input type="checkbox" bind:checked={showOrphans} /> {t("Notes isolées")}</label>
       <label><input type="checkbox" bind:checked={showMissing} /> {t("Notes à créer")}</label>
       <span class="grow"></span>
-      <span class="faint">{tn(stats.nodes, "{n} note", "{n} notes")} · {tn(stats.edges, "{n} lien", "{n} liens")}</span>
+      <span class="faint">{tn(stats.notes, "{n} note", "{n} notes")}{stats.tags ? ` · ${tn(stats.tags, "{n} tag", "{n} tags")}` : ""} · {tn(stats.edges, "{n} lien", "{n} liens")}</span>
       <button class="icon-btn" title={t("Recentrer")} aria-label={t("Recentrer")} onclick={recenter}><Icon name="focus" /></button>
     </div>
   {/if}
