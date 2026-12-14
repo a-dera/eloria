@@ -382,7 +382,9 @@ body.resizing-y * {
   overflow: auto;
   user-select: text;
 }
-.cm-content {
+/* Prefixed: CodeMirror's base theme sets `margin: 0` on .cm-content, which kept
+   the text column on the left in wide panes and in focus mode. */
+.cm-editor .cm-content {
   max-width: var(--editor-width);
   margin: 0 auto;
   padding: 28px 48px 40vh !important;

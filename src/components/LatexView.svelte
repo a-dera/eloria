@@ -439,6 +439,10 @@
   .src :global(.cm-content) {
     font-family: var(--font-mono);
   }
+  /* Source code stays next to its line numbers. */
+  .src :global(.cm-editor .cm-content) {
+    margin: 0;
+  }
   .out {
     flex: 1;
     min-width: 0;
