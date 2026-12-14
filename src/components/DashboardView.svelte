@@ -155,13 +155,16 @@
     margin: 0 0 14px;
     font-size: 20px;
   }
+  /* Figures on one row when there is room; a shorter last row fills the width. */
   .kpis {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 14px;
   }
   .kpi {
+    flex: 1 1 112px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     padding: 12px 14px;
@@ -292,6 +295,12 @@
     background: var(--bg-sunk);
     overflow: hidden;
     flex-shrink: 0;
+  }
+  /* Values of the same width: the bars line up. */
+  .prog + .faint {
+    min-width: 76px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
   .prog span {
     display: block;

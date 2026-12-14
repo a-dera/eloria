@@ -143,7 +143,7 @@
   .cv {
     height: 100%;
     display: grid;
-    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+    grid-template-columns: minmax(200px, min(300px, 38%)) minmax(0, 1fr);
     min-height: 0;
   }
   .list {
@@ -221,6 +221,7 @@
     overflow: auto;
     padding: 18px 24px 30px;
     min-width: 0;
+    container-type: inline-size;
   }
   .def {
     margin: 10px 0 0;
@@ -351,9 +352,11 @@
   .error {
     color: var(--danger);
   }
-  @media (max-width: 900px) {
+  /* Narrow detail: the chronology takes the whole width, related items below. */
+  @container (max-width: 620px) {
     .cols {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
     }
   }
 </style>
