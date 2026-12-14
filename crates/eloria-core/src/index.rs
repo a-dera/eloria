@@ -440,7 +440,7 @@ impl Index {
              ORDER BY bm25(notes_fts, 0.0, 8.0, 1.0) LIMIT ?2",
         )?;
         let rows = st.query_map(params![fts, (limit * 4) as i64], |r| {
-            Ok(SearchHit { path: r.get(0)?, title: r.get(1)?, snippet: r.get(2)? })
+            Ok(SearchHit { path: r.get(0)?, title: r.get(1)?, snippet: clean_snippet(&r.get::<_, String>(2)?) })
         })?;
         for row in rows {
             let h = match row {
@@ -515,7 +515,7 @@ impl Index {
              FROM notes_fts WHERE notes_fts MATCH ?1 LIMIT 50",
         )?;
         let rows = st.query_map([format!("body:{phrase}")], |r| {
-            Ok(SearchHit { path: r.get(0)?, title: r.get(1)?, snippet: r.get(2)? })
+            Ok(SearchHit { path: r.get(0)?, title: r.get(1)?, snippet: clean_snippet(&r.get::<_, String>(2)?) })
         });
         let mut out = vec![];
         if let Ok(rows) = rows {
@@ -853,9 +853,58 @@ fn build_fts_query(q: &str) -> (String, Vec<String>) {
     (q, tags)
 }
 
+/// Search excerpt as readable text: HTML comments (also when the excerpt cuts them),
+/// heading, quote, callout, list and emphasis marks are removed; `[[target|alias]]`
+/// keeps the alias. The \u{1} ... \u{2} highlight marks are kept.
+pub fn clean_snippet(s: &str) -> String {
+    use std::sync::OnceLock;
+    static COMMENT: OnceLock<regex::Regex> = OnceLock::new();
+    static CUT_END: OnceLock<regex::Regex> = OnceLock::new();
+    static HEADING: OnceLock<regex::Regex> = OnceLock::new();
+    let comment = COMMENT.get_or_init(|| regex::Regex::new(r"(?s)<!--.*?-->|<!--.*$").unwrap());
+    // The end of a comment whose start the excerpt cut off ("…zotero:debut -->").
+    let cut_end = CUT_END.get_or_init(|| regex::Regex::new(r"^(…)?\s*[\w:.\x01\x02-]*\s*-->").unwrap());
+    let heading = HEADING.get_or_init(|| regex::Regex::new(r"^#{1,6}\s+").unwrap());
+    let t = cut_end.replace(s, "$1");
+    // A line break, so that a heading after a comment is still seen as a heading.
+    let t = comment.replace_all(&t, "\n");
+    let mut out = String::new();
+    for line in t.lines() {
+        let l = heading.replace(line.trim(), "");
+        let l = crate::knowledge::plain_line(&l).replace(['*'], "");
+        if !l.trim().is_empty() {
+            if !out.is_empty() {
+                out.push(' ');
+            }
+            out.push_str(l.trim());
+        }
+    }
+    let mut out = out.split_whitespace().collect::<Vec<_>>().join(" ");
+    if let Some(rest) = out.strip_prefix("… ") {
+        out = format!("…{rest}");
+    }
+    if s.trim_end().ends_with('…') && !out.ends_with('…') {
+        out.push('…');
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn readable_snippets() {
+        // Real case: a source note whose excerpt shows the annotation block markers.
+        assert_eq!(
+            clean_snippet("# Adaptive learning applied to \u{1}fraud\u{2} detection <!-- zotero:debut --> ## Annotations Zotero *0 annotation…"),
+            "Adaptive learning applied to \u{1}fraud\u{2} detection Annotations Zotero 0 annotation…"
+        );
+        assert_eq!(clean_snippet("…zotero:debut -->\n## Annotations\n> [!note] See [[@doe2020|Doe]] and **\u{1}GNN\u{2}**…"), "…Annotations See Doe and \u{1}GNN\u{2}…");
+        assert_eq!(clean_snippet("A \u{1}graph\u{2} <!-- eloria:ia:debut"), "A \u{1}graph\u{2}");
+        // A tag at the start of a line is not a heading.
+        assert_eq!(clean_snippet("#fraude \u{1}mobile\u{2}"), "#fraude \u{1}mobile\u{2}");
+    }
 
     fn setup() -> (tempfile::TempDir, Vault, Index) {
         let d = tempfile::tempdir().unwrap();

@@ -34,7 +34,8 @@ pub const KNOWN: &[(&str, &[&str])] = &[
     ("Règles et systèmes experts", &["rule-based", "expert system", "expert systems"]),
     ("Revue systématique de la littérature", &["systematic review", "systematic literature review", "prisma", "revue systématique"]),
     ("Méta-analyse", &["meta-analysis", "méta-analyse"]),
-    ("Enquête par questionnaire", &["survey", "questionnaire", "questionnaires", "enquête"]),
+    // Not the bare word "survey": in titles it mostly means a literature survey.
+    ("Enquête par questionnaire", &["online survey", "survey data", "survey respondents", "survey instrument", "household survey", "respondents", "likert", "questionnaire", "questionnaires", "enquête"]),
     ("Entretiens", &["interviews", "semi-structured interviews", "entretiens", "focus group", "focus groups"]),
     ("Étude de cas", &["case study", "case studies", "étude de cas"]),
     ("Modèles d'équations structurelles (SEM, PLS)", &["structural equation modeling", "structural equation modelling", "sem", "pls-sem"]),
@@ -124,6 +125,8 @@ mod tests {
         assert!(found.contains(&"Gradient boosting (XGBoost, LightGBM)".to_string()));
         assert!(found.contains(&"SHAP".to_string()));
         assert!(found.contains(&"Enquête par questionnaire".to_string()));
+        // A literature survey is not a questionnaire survey.
+        assert!(find("A Survey on Graph Neural Networks for fraud", &m).iter().all(|&i| m[i].name != "Enquête par questionnaire"));
         // "semantic" does not trigger SEM, nor "slime" LIME.
         assert!(find("A semantic layer covered in slime.", &m).is_empty());
         // Accents and case ignored.

@@ -2994,12 +2994,19 @@ impl Workspace {
     }
 
     /// Search in PDF text: (source, PDF, excerpt), the sources whose PDF
-    /// contains the query.
+    /// contains the query. Each PDF comes once, even when a source and its reading
+    /// note both point to it (the interface keys the results by PDF).
     pub fn search_pdf_text(&self, query: &str, limit: usize) -> Result<Vec<(String, String, String)>> {
         let mut out = Vec::new();
+        let mut seen = HashSet::new();
         for n in self.index.all_notes()? {
             let Some(p) = n.frontmatter.get("pdf").and_then(|v| v.as_str()) else { continue };
+            let key = p.replace('\\', "/").to_lowercase();
+            if seen.contains(&key) {
+                continue;
+            }
             let Some(text) = self.pdf_text(p) else { continue };
+            seen.insert(key);
             if let Some(s) = crate::pdfimport::snippet(&text, query, 160) {
                 out.push((n.path.clone(), p.to_string(), s));
                 if out.len() >= limit {
@@ -4197,6 +4204,11 @@ Pain, lait.").unwrap();
         let hits = ws.search_pdf_text("comptes mules", 5).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].0, r.path);
+        // A reading note pointing to the same PDF (other case, other separator):
+        // the PDF is still listed once, as the interface keys results by PDF.
+        let same = p.replace('/', "\\").to_uppercase();
+        ws.save_note("Lecture mules.md", &format!("---\npdf: '{same}'\n---\n# Lecture\n"), 0).unwrap();
+        assert_eq!(ws.search_pdf_text("comptes mules", 5).unwrap().len(), 1);
         let passages = ws.ask_passages("comptes mules blanchir", &s, 5).unwrap();
         assert!(passages.iter().any(|x| x.text.contains("blanchir")), "{passages:?}");
         // Adding the same PDF a second time with a DOI: new source, no duplicate PDF.
