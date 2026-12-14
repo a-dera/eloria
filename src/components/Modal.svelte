@@ -2,6 +2,7 @@
   import { t } from "../lib/i18n.svelte";
   import { onMount, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
+  import { editors } from "../lib/editor/registry";
 
   let { title, onclose, width = 640, children, footer }: { title: string; onclose: () => void; width?: number; children: Snippet; footer?: Snippet } = $props();
 
@@ -17,7 +18,14 @@
     return () => {
       clearTimeout(id);
       const now = document.activeElement;
-      if (before?.isConnected && (!now || now === document.body || box?.contains(now))) before.focus({ preventScroll: true });
+      // Something else took the focus meanwhile (another window): left alone.
+      if (now && now !== document.body && !box?.contains(now)) return;
+      if (before?.isConnected && before !== document.body) before.focus({ preventScroll: true });
+      // Opened from a menu (its entry is gone): back to the note.
+      else
+        setTimeout(() => {
+          if (!document.activeElement || document.activeElement === document.body) editors.active()?.focus();
+        }, 0);
     };
   });
 </script>
