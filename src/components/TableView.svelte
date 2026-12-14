@@ -19,6 +19,26 @@
   let sortDir = $state<1 | -1>(1);
   let hidden = $state<Record<string, boolean>>({});
   let showCols = $state(false);
+  let colsWrap = $state<HTMLDivElement>();
+  // The column menu closes on a click elsewhere or on Escape.
+  $effect(() => {
+    if (!showCols) return;
+    const onDown = (e: PointerEvent) => {
+      if (colsWrap && !colsWrap.contains(e.target as Node)) showCols = false;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        showCols = false;
+      }
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  });
 
   // Saved views (Settings › Customization): filters, sort order and columns.
   const views = $derived(app.settings?.saved_views ?? []);
@@ -177,18 +197,20 @@
     </select>
     <input class="input tag" placeholder="#tag" bind:value={tag} />
     <span class="grow"></span>
-    <span class="faint">{tn(sorted.length, "{n} note", "{n} notes")}</span>
-    <div class="cols-wrap">
-      <button class="btn small" onclick={() => (showCols = !showCols)}><Icon name="filter" size={14} /> {t("Colonnes")}</button>
-      {#if showCols}
-        <div class="cols-menu">
-          {#each ["title", ...propKeys, "words", "mtime"] as c (c)}
-            <label><input type="checkbox" checked={!hidden[c]} onchange={() => (hidden[c] = !hidden[c])} /> {label(c)}</label>
-          {/each}
-        </div>
-      {/if}
+    <div class="end">
+      <span class="faint">{tn(sorted.length, "{n} note", "{n} notes")}</span>
+      <div class="cols-wrap" bind:this={colsWrap}>
+        <button class="btn small" aria-expanded={showCols} onclick={() => (showCols = !showCols)}><Icon name="filter" size={14} /> {t("Colonnes")}</button>
+        {#if showCols}
+          <div class="cols-menu">
+            {#each ["title", ...propKeys, "words", "mtime"] as c (c)}
+              <label><input type="checkbox" checked={!hidden[c]} onchange={() => (hidden[c] = !hidden[c])} /> {label(c)}</label>
+            {/each}
+          </div>
+        {/if}
+      </div>
+      <button class="btn small" onclick={exportCsv}><Icon name="download" size={14} /> CSV</button>
     </div>
-    <button class="btn small" onclick={exportCsv}><Icon name="download" size={14} /> CSV</button>
   </div>
 
   <div class="scroll">
@@ -207,7 +229,7 @@
           <tr>
             {#each cols as c (c)}
               {#if c === "title"}
-                <td class="title"><button onclick={(e) => app.openNote(n.path, { newTab: true, otherPane: e.altKey })}>{n.title}</button></td>
+                <td class="title"><button title={n.title} onclick={(e) => app.openNote(n.path, { newTab: true, otherPane: e.altKey })}>{n.title}</button></td>
               {:else if c === "words"}
                 <td class="num">{n.words.toLocaleString(locale())}</td>
               {:else if c === "mtime"}
@@ -223,7 +245,7 @@
                       {#each d.options as o (o)}<option value={o}>{o}</option>{/each}
                     </select>
                   {:else}
-                    <input class="cell" value={propText(n.frontmatter[c])} onchange={(e) => edit(n, c, (e.target as HTMLInputElement).value)} />
+                    <input class="cell" aria-label={c} title={propText(n.frontmatter[c])} value={propText(n.frontmatter[c])} onchange={(e) => edit(n, c, (e.target as HTMLInputElement).value)} />
                   {/if}
                 </td>
               {/if}
@@ -264,6 +286,16 @@
   }
   .grow {
     flex: 1;
+  }
+  .toolbar select.input {
+    max-width: 180px;
+  }
+  /* Count, columns and CSV stay together at the end of the bar. */
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
   }
   .cols-wrap {
     position: relative;
@@ -336,7 +368,7 @@
     font-size: 14px;
     text-align: left;
     color: var(--text);
-    max-width: 340px;
+    max-width: 296px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -364,6 +396,7 @@
     padding: 3px 6px;
     outline: none;
     user-select: text;
+    text-overflow: ellipsis;
   }
   .cbox {
     accent-color: var(--accent);
