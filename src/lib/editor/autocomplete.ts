@@ -7,6 +7,14 @@ import { t, tk } from "../i18n.svelte";
 import { fuzzyScore, today } from "../util";
 import { tableTemplate } from "./commands";
 
+/**
+ * Sources that filter themselves (filter: false) keep their order in CodeMirror:
+ * the best matches are put first here (stable sort, so the order is kept when equal).
+ */
+function byBoost(options: Completion[]): Completion[] {
+  return options.sort((a, b) => (b.boost ?? 0) - (a.boost ?? 0));
+}
+
 function wikiSource(ctx: CompletionContext): CompletionResult | null {
   const m = ctx.matchBefore(/!?\[\[[^\]\n|]*$/);
   if (!m) return null;
@@ -16,15 +24,20 @@ function wikiSource(ctx: CompletionContext): CompletionResult | null {
   const hash = q.indexOf("#");
   if (hash >= 0) return null;
   const options: Completion[] = [];
+  // Templates are not notes to link to (their title is a placeholder such as {{title}}).
+  const templates = (app.settings?.templates_folder ?? "").replace(/\/+$/, "");
   for (const n of app.notes) {
+    if (templates && n.path.startsWith(`${templates}/`)) continue;
     const s = fuzzyScore(q, `${n.title} ${n.stem}`);
     if (s < 0) continue;
     const detail = n.path.includes("/") ? n.path.slice(0, n.path.lastIndexOf("/")) : "";
     options.push({ label: n.stem, displayLabel: n.title !== n.stem ? `${n.title}` : n.stem, detail, boost: s / 100, type: "note", apply: applyWiki(n.stem) });
     for (const a of n.aliases) {
-      if (fuzzyScore(q, a) >= 0) options.push({ label: a, detail: t("alias de {name}", { name: n.stem }), type: "alias", apply: applyWiki(`${n.stem}|${a}`) });
+      const sa = fuzzyScore(q, a);
+      if (sa >= 0) options.push({ label: a, detail: t("alias de {name}", { name: n.stem }), type: "alias", boost: sa / 100 - 0.01, apply: applyWiki(`${n.stem}|${a}`) });
     }
   }
+  if (q) byBoost(options);
   if (q.trim() && !app.notes.some((n) => n.stem.toLowerCase() === q.trim().toLowerCase())) {
     options.push({ label: q.trim(), detail: t("nouvelle note"), type: "new", boost: -50, apply: applyWiki(q.trim()) });
   }
@@ -84,9 +97,8 @@ function citeSource(ctx: CompletionContext): CompletionResult | null {
       type: "citation",
       boost: s / 100,
     });
-    if (opts.length > 300) break;
   }
-  return { from: m.from + 1, options: opts, filter: false };
+  return { from: m.from + 1, options: byBoost(opts).slice(0, 300), filter: false };
 }
 
 interface Slash {
@@ -163,6 +175,7 @@ function slashSource(ctx: CompletionContext): CompletionResult | null {
     apply: (view: EditorView, _c: Completion, _from: number, to: number) => s.run(view, slashAt, to),
   })).filter((o) => (o.boost ?? 0) >= 0 || !q);
   if (!options.length) return null;
+  if (q) byBoost(options);
   return { from: slashAt + 1, options, filter: false };
 }
 

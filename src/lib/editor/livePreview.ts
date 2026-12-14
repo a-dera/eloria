@@ -33,6 +33,10 @@ export const CALLOUT_RE = /^>\s*\[!([\wÀ-ſ-]+)(?:\|([\w-]+))?\]([+-]?)\s?(.*)$
 const TAG_RE = /(^|[\s(\[,;])#([\p{L}\p{N}_][\p{L}\p{N}_/\-]*)/gu;
 const CITE_RE = /\[[^\[\]\n]*@[^\[\]\n]*\]/g;
 const KEY_RE = /@([\p{L}\p{N}_][\p{L}\p{N}_:.#$%&+?<>~/\-]*[\p{L}\p{N}_])/gu;
+/** List markers (em): rendered bullet or checkbox, raw task "- [ ] ", indentation per level. */
+const MARK_EM = 1.4;
+const TASK_RAW_EM = 2;
+const INDENT_EM = 1.5;
 
 /** Adds a mark only if the range is not empty (CodeMirror refuses empty marks). */
 function pushMark(decos: Range<Decoration>[], spec: Parameters<typeof Decoration.mark>[0], from: number, to: number) {
@@ -165,7 +169,12 @@ function buildInline(view: EditorView): DecorationSet {
           case "Link": {
             const marks = children(node, "LinkMark");
             const url = child(node, "URL");
-            // [text] without a URL (e.g. citation [@key]): not a real link
+            // [text] without a URL (e.g. citation [@key]): not a real link.
+            // Footnote reference [^1]: small raised number.
+            if (!url && /^\[\^[^\]\s]+\]$/.test(doc.sliceString(ref.from, ref.to))) {
+              pushMark(decos, { class: "cm-footref" }, ref.from, ref.to);
+              return;
+            }
             if (!url || marks.length < 2) return;
             skip.push([ref.from, ref.to]);
             if (isActive(ref.from, ref.to)) {
@@ -243,12 +252,15 @@ function buildInline(view: EditorView): DecorationSet {
             skip.push([ref.from, ref.to]);
             const first = doc.lineAt(ref.from);
             const last = doc.lineAt(ref.to);
+            // Outside the block, the ``` fences disappear; the language stays as a small label.
+            const fences = !isActive(ref.from, ref.to);
             for (let n = first.number; n <= last.number; n++) {
               const line = doc.line(n);
-              const cls =
-                "cm-codeblock" + (n === first.number ? " cm-codeblock-begin" : "") + (n === last.number ? " cm-codeblock-end" : "");
+              let cls = "cm-codeblock" + (n === first.number ? " cm-codeblock-begin" : "") + (n === last.number ? " cm-codeblock-end" : "");
+              if (fences && (n === first.number || n === last.number)) cls += " cm-fence-hidden";
               decos.push(lineClass(cls).range(line.from));
             }
+            if (fences) for (const mark of children(node, "CodeMark")) decos.push(hide.range(mark.from, mark.to));
             return false;
           }
           case "Blockquote": {
@@ -257,11 +269,13 @@ function buildInline(view: EditorView): DecorationSet {
             const m = CALLOUT_RE.exec(first.text);
             const kind = m?.[1]?.toLowerCase();
             const color = m?.[2]?.toLowerCase();
+            // Folded callout (the StateField hides its body): the header closes the box.
+            const folded = !!m && m[3] === "-" && last.number > first.number && !selectionTouches(state, ref.from, ref.to);
             for (let n = first.number; n <= last.number; n++) {
               const line = doc.line(n);
               let cls = m ? `cm-callout cm-callout-${kind}${color ? ` cm-callout-c-${color}` : ""}` : "cm-quote";
               if (n === first.number) cls += m ? " cm-callout-head" : " cm-quote-first";
-              if (n === last.number) cls += m ? " cm-callout-last" : " cm-quote-last";
+              if (n === last.number || (folded && n === first.number)) cls += m ? " cm-callout-last" : " cm-quote-last";
               decos.push(lineClass(cls).range(line.from));
             }
             if (m && !isActive(first.from, first.to)) {
@@ -287,19 +301,39 @@ function buildInline(view: EditorView): DecorationSet {
           }
           case "ListMark": {
             const line = doc.lineAt(ref.from);
+            const active = isActive(line.from, line.to);
             const task = node.nextSibling?.name === "Task" ? node.nextSibling : null;
             const marker = task ? child(task, "TaskMarker") : null;
+            const bullet = node.parent?.parent?.name === "BulletList";
+            // The marker with the space after it.
+            const markEnd = (pos: number) => (doc.sliceString(pos, pos + 1) === " " ? pos + 1 : pos);
+            const end = markEnd(marker ? marker.to : ref.to);
+            // Marker width (em): the text of a wrapped item lines up after it.
+            let width = MARK_EM;
             if (marker) {
               const checked = /\[[xX]\]/.test(doc.sliceString(marker.from, marker.to));
               if (checked) decos.push(lineClass("cm-task-done").range(line.from));
-              if (!isActive(line.from, line.to)) {
-                const end = doc.sliceString(marker.to, marker.to + 1) === " " ? marker.to + 1 : marker.to;
-                decos.push(Decoration.replace({ widget: new CheckboxWidget(checked, marker.from) }).range(ref.from, end));
+              if (!active) decos.push(Decoration.replace({ widget: new CheckboxWidget(checked, marker.from) }).range(ref.from, end));
+              else {
+                width = TASK_RAW_EM;
+                pushMark(decos, { class: "cm-li-mark", attributes: { style: `min-width:${width}em` } }, ref.from, end);
               }
-              return;
+            } else if (bullet && !active) {
+              decos.push(Decoration.replace({ widget: new BulletWidget(listDepth(node)) }).range(ref.from, end));
+            } else {
+              // Number ("1.", "10)") or raw bullet: a box of fixed width.
+              width = Math.max(MARK_EM, (ref.to - ref.from) * 0.6);
+              pushMark(decos, { class: "cm-li-mark", attributes: { style: `min-width:${width}em` } }, ref.from, end);
             }
-            if (node.parent?.parent?.name === "BulletList" && !isActive(line.from, line.to)) {
-              decos.push(Decoration.replace({ widget: new BulletWidget(listDepth(node)) }).range(ref.from, ref.to));
+            // Indentation of nested items (only when the line starts with the item).
+            const lead = doc.sliceString(line.from, ref.from);
+            if (/^[ \t]*$/.test(lead)) {
+              const indent = listDepth(node) * INDENT_EM;
+              if (lead) pushMark(decos, { class: "cm-list-indent", attributes: { style: `width:${indent}em` } }, line.from, ref.from);
+              const hang = indent + width;
+              decos.push(
+                Decoration.line({ class: "cm-li", attributes: { style: `padding-left:calc(6px + ${hang}em);text-indent:-${hang}em` } }).range(line.from),
+              );
             }
             return;
           }
@@ -355,10 +389,13 @@ function buildInline(view: EditorView): DecorationSet {
     for (const g of text.matchAll(CITE_RE)) {
       const gStart = from + g.index!;
       if (inSkip(gStart)) continue;
+      let keys = 0;
       for (const k of g[0].matchAll(KEY_RE)) {
+        keys++;
         const s = gStart + k.index!;
         pushMark(decos, { class: "cm-citation", attributes: { "data-cite": k[1] } }, s, s + k[0].length);
       }
+      if (keys) pushMark(decos, { class: "cm-cite-group" }, gStart, gStart + g[0].length);
     }
   }
   return Decoration.set(decos, true);

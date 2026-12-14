@@ -51,6 +51,8 @@
   --syn-fn: #2b62b8;
   --syn-type: #8a5a00;
   --syn-prop: #5a4fb0;
+  /* Citation keys [@key] */
+  --cite: #a3651c;
 }
 
 :root[data-scheme="dark"] {
@@ -83,6 +85,7 @@
   --syn-fn: #7fb0ff;
   --syn-type: #e8c46b;
   --syn-prop: #b5a8ff;
+  --cite: #e7b46a;
 }
 
 :root[data-theme="sepia"] {
@@ -333,6 +336,9 @@ body.resizing-y * {
   border-left-color: var(--line-strong);
   color: var(--text-faint);
 }
+.cm-embed.missing .cm-embed-head {
+  color: var(--text-faint);
+}
 .cm-embed-head {
   display: flex;
   justify-content: space-between;
@@ -383,11 +389,14 @@ body.resizing-y * {
 }
 .cm-content {
   max-width: var(--editor-width);
-  margin: 0 auto;
   padding: 28px 48px 40vh !important;
   caret-color: var(--accent);
   font-variant-ligatures: common-ligatures;
   hyphens: auto;
+}
+/* Centred column: CodeMirror's base theme sets "margin: 0" with a stronger selector. */
+.cm-editor .cm-scroller .cm-content {
+  margin: 0 auto;
 }
 .cm-line {
   padding: 0 2px;
@@ -585,6 +594,16 @@ body.resizing-y * {
   padding-bottom: 6px !important;
   color: var(--text-faint);
 }
+/* Fences hidden (cursor outside the block): a small language label, a thin last line. */
+.cm-codeblock-begin.cm-fence-hidden {
+  font-size: 0.7em;
+  font-family: var(--font-ui);
+  line-height: 1.6;
+}
+.cm-codeblock-end.cm-fence-hidden {
+  line-height: 0.6;
+  font-size: 0.6em;
+}
 .cm-content .tok-mono:not(.cm-codeblock *) {
   background: var(--code-bg);
   border-radius: 4px;
@@ -677,23 +696,42 @@ body.resizing-y * {
   cursor: pointer;
   white-space: nowrap;
 }
-.cm-content .cm-citation,
-.cm-content .cm-citation .tok-link {
+/* A whole citation [see @key, p. 4]: one font and size; the keys stand out. */
+.cm-content .cm-cite-group {
   font-family: var(--font-ui);
   font-size: 0.86em;
-  color: color-mix(in srgb, #b8721c 85%, var(--text));
+}
+.cm-content .cm-cite-group,
+.cm-content .cm-cite-group .tok-link,
+.cm-content .cm-cite-group .tok-mark {
+  color: var(--text-soft);
+}
+.cm-content .cm-citation,
+.cm-content .cm-cite-group .cm-citation .tok-link {
+  color: var(--cite);
+}
+.cm-content .cm-citation {
   border-bottom: 1px dotted currentColor;
   cursor: pointer;
 }
-:root[data-scheme="dark"] .cm-content .cm-citation,
-.cm-content .cm-citation .tok-link {
-  color: #e7b46a;
+.cm-table-widget .cm-citation {
+  font-family: var(--font-ui);
+  font-size: 0.86em;
 }
 
-/* Lists and tasks */
+/* Lists and tasks: nested items indented, wrapped lines aligned with the text
+   (hanging indent set on the line by livePreview.ts). */
+.cm-li * {
+  text-indent: 0;
+}
+.cm-list-indent,
+.cm-li-mark {
+  display: inline-block;
+  white-space: pre;
+}
 .cm-bullet {
   display: inline-block;
-  width: 1.1em;
+  width: 1.4em;
   color: var(--accent-text);
   font-weight: 700;
 }
@@ -864,6 +902,8 @@ body.resizing-y * {
   border: 1px solid var(--line);
   padding: 6px 12px;
   vertical-align: top;
+  /* An empty cell keeps the height of a line (height acts as a minimum in a table). */
+  height: calc(1.5em + 12px);
 }
 .cm-table-widget th {
   background: var(--bg-soft);
@@ -928,8 +968,12 @@ body.resizing-y * {
   font-size: 0.86em;
   color: var(--accent-text);
 }
-.cm-math-error {
-  color: var(--danger);
+.cm-math-error,
+.cm-math-block .katex-error,
+.cm-math-inline .katex-error {
+  color: var(--danger) !important;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
 }
 .cm-mermaid {
   display: flex;
@@ -959,10 +1003,17 @@ body.resizing-y * {
   margin: 0;
 }
 
-/* Images */
+/* Images: inline-block, so that the line does not gain an empty line above and below. */
 .cm-image {
-  display: block;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
   margin: 6px 0;
+}
+.cm-footref {
+  vertical-align: super;
+  font-size: 0.72em;
+  line-height: 0;
 }
 .cm-image img {
   max-width: 100%;

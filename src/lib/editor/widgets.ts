@@ -157,8 +157,14 @@ export class ImageWidget extends WidgetType {
         wrap.textContent = t("Image introuvable : {target}", { target: this.target });
         return;
       }
-      img.src = src;
       img.onload = () => view.requestMeasure();
+      // Remote image unreachable or file unreadable: the same message as a missing image.
+      img.onerror = () => {
+        wrap.classList.add("cm-image-missing");
+        wrap.textContent = t("Image introuvable : {target}", { target: this.target });
+        view.requestMeasure();
+      };
+      img.src = src;
     };
     if (cached) set(cached);
     else {
@@ -573,12 +579,6 @@ export class TableWidget extends WidgetType {
       el.contentEditable = "false";
       el.innerHTML = inlineMd(grid[row][col]);
     };
-    const cancel = () => {
-      if (!editing) return;
-      editing.el.contentEditable = "false";
-      editing.el.innerHTML = inlineMd(grid[editing.row][editing.col]);
-      editing = null;
-    };
     const open = (row: number, col: number) => {
       const el = cellsEl[row]?.[col];
       if (!el) return;
@@ -642,8 +642,9 @@ export class TableWidget extends WidgetType {
           view.focus();
         }
       } else if (e.key === "Escape") {
+        // Leaves the table and keeps what was typed, as leaving it with the mouse does.
         e.preventDefault();
-        cancel();
+        commit();
         write(grid);
         view.focus();
       }
