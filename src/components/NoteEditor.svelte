@@ -463,7 +463,8 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 1ch;
+    /* Room for two letters and the ellipsis: a long folder no longer shows as "U". */
+    min-width: 4ch;
     flex: 0 1 auto;
   }
   .sep {
