@@ -64,6 +64,56 @@
   }
 
   const activePath = $derived(app.activeNotePath);
+
+  // Keyboard: arrows move between visible items (right opens a folder, left closes it
+  // or goes to the parent), F2 renames, Delete moves to the trash, menu key opens the menu.
+  function onItemKey(e: KeyboardEvent, n: TreeNode) {
+    const el = e.currentTarget as HTMLElement;
+    const items = [...(el.closest(".tree")?.querySelectorAll<HTMLElement>(".item") ?? [])];
+    const i = items.indexOf(el);
+    const focusAt = (j: number) => items[Math.max(0, Math.min(items.length - 1, j))]?.focus();
+    switch (e.key) {
+      case "Enter":
+        n.is_dir ? toggle(n.path) : app.openNote(n.path);
+        break;
+      case "F2":
+        startRename(n);
+        break;
+      case "Delete":
+        app.remove(n.path);
+        break;
+      case "ArrowDown":
+        focusAt(i + 1);
+        break;
+      case "ArrowUp":
+        focusAt(i - 1);
+        break;
+      case "Home":
+        focusAt(0);
+        break;
+      case "End":
+        focusAt(items.length - 1);
+        break;
+      case "ArrowRight":
+        if (n.is_dir && !app.expanded[n.path]) toggle(n.path);
+        else if (n.is_dir) focusAt(i + 1);
+        break;
+      case "ArrowLeft":
+        if (n.is_dir && app.expanded[n.path]) toggle(n.path);
+        else (el.parentElement?.closest(".children")?.previousElementSibling as HTMLElement | null)?.focus();
+        break;
+      case "ContextMenu":
+      case "F10": {
+        if (e.key === "F10" && !e.shiftKey) return;
+        const r = el.getBoundingClientRect();
+        menu(new MouseEvent("contextmenu", { clientX: r.left + 24, clientY: r.bottom }), n);
+        break;
+      }
+      default:
+        return;
+    }
+    e.preventDefault();
+  }
 </script>
 
 <div class="panel-title">
@@ -106,6 +156,7 @@
       aria-selected={!n.is_dir && n.path === activePath}
       aria-expanded={n.is_dir ? !!app.expanded[n.path] : undefined}
       tabindex="0"
+      data-local-keys="F2 Delete Enter ArrowUp ArrowDown ArrowLeft ArrowRight Home End ContextMenu F10"
       draggable={renaming !== n.path}
       ondragstart={(e) => e.dataTransfer?.setData("text/x-eloria-path", n.path)}
       ondragover={(e) => {
@@ -120,11 +171,7 @@
         onDrop(e, n.path);
       }}
       onclick={(e) => (n.is_dir ? toggle(n.path) : app.openNote(n.path, { newTab: true, otherPane: e.altKey }))}
-      onkeydown={(e) => {
-        if (e.key === "Enter") n.is_dir ? toggle(n.path) : app.openNote(n.path);
-        if (e.key === "F2") startRename(n);
-        if (e.key === "Delete") app.remove(n.path);
-      }}
+      onkeydown={(e) => renaming !== n.path && onItemKey(e, n)}
       oncontextmenu={(e) => menu(e, n)}
       ondblclick={() => n.is_dir || startRename(n)}
     >

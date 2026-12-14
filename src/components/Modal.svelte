@@ -4,12 +4,28 @@
   import Icon from "./Icon.svelte";
 
   let { title, onclose, width = 640, children, footer }: { title: string; onclose: () => void; width?: number; children: Snippet; footer?: Snippet } = $props();
+
+  // The window takes the focus (its [autofocus] field, or itself): otherwise the keys
+  // went on to the editor behind it (Ctrl+, from a note) or to the ribbon. On closing,
+  // the focus goes back where it was, unless an action moved it elsewhere.
+  let modalEl = $state<HTMLDivElement>();
+  $effect(() => {
+    const el = modalEl;
+    if (!el) return;
+    const opener = document.activeElement as HTMLElement | null;
+    if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>("[autofocus]") ?? el).focus({ preventScroll: true });
+    return () => {
+      const now = document.activeElement;
+      if ((now === document.body || el.contains(now)) && opener?.isConnected && opener !== document.body && opener.offsetParent !== null)
+        opener.focus({ preventScroll: true });
+    };
+  });
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
 
 <div class="backdrop" role="presentation" onmousedown={onclose}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" style:width="min({width}px, 94vw)" onmousedown={(e) => e.stopPropagation()}>
+  <div class="modal" bind:this={modalEl} role="dialog" aria-modal="true" aria-label={title} tabindex="-1" style:width="min({width}px, 94vw)" onmousedown={(e) => e.stopPropagation()}>
     <header>
       <h2>{title}</h2>
       <button class="icon-btn" aria-label={t("Fermer")} onclick={onclose}><Icon name="x" /></button>
@@ -37,6 +53,10 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+  /* Focused only to receive the keys: no ring around the whole window. */
+  .modal:focus {
+    outline: none;
   }
   header {
     display: flex;

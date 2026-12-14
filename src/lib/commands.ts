@@ -368,6 +368,9 @@ const EDITOR_OWNED = new Set(["bold", "italic", "highlight", "strike", "h1", "h2
 export function handleGlobalKey(e: KeyboardEvent): boolean {
   // A field recording a combination (Settings › Shortcuts) receives every key.
   if ((e.target as HTMLElement)?.closest?.("[data-capture-keys]")) return false;
+  // An element that handles some keys itself (file tree: F2 renames the item, not the open note).
+  const local = (e.target as HTMLElement)?.closest?.("[data-local-keys]")?.getAttribute("data-local-keys");
+  if (local && !e.ctrlKey && !e.metaKey && !e.altKey && local.split(" ").includes(e.key)) return false;
   const inEditor = (e.target as HTMLElement)?.closest?.(".cm-editor");
   for (const c of commands) {
     const keys = keysOf(c);

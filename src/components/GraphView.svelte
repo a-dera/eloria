@@ -57,16 +57,20 @@
   });
   let folder = $state("");
   let filter = $state("");
-  let stats = $state({ nodes: 0, edges: 0 });
+  let stats = $state({ nodes: 0, tags: 0, edges: 0 });
 
-  const PALETTE = ["#7c5cff", "#2c8c99", "#d4880f", "#c2413b", "#2f8a57", "#3a7bd5", "#b8721c", "#a43fa9", "#5b8c2a", "#8a5cd1"];
-  const groupColor = new Map<string, string>();
+  // Colours from the theme variables: one per top-level folder, tags apart
+  // (a folder never takes the colour of tags).
+  const GROUP_VARS = ["--accent", "--series-1", "--series-2", "--series-5", "--series-4", "--danger", "--warning", "--success"];
+  const TAG_VAR = "--series-3";
+  /** Folder → index in GROUP_VARS, in order of appearance. */
+  let groups = $state<string[]>([]);
   function colorOf(n: N): string {
-    if (n.kind === "tag") return "#2c8c99";
+    if (n.kind === "tag") return cssVar(TAG_VAR);
     if (n.kind === "missing") return "transparent";
     if (!n.group) return cssVar("--text-faint");
-    if (!groupColor.has(n.group)) groupColor.set(n.group, PALETTE[groupColor.size % PALETTE.length]);
-    return groupColor.get(n.group)!;
+    const i = groups.indexOf(n.group);
+    return cssVar(GROUP_VARS[(i < 0 ? 0 : i) % GROUP_VARS.length]);
   }
 
   let cssCache: Record<string, string> = {};
@@ -106,7 +110,8 @@
       neighbors.get(e.source)!.add(e.target);
       neighbors.get(e.target)!.add(e.source);
     }
-    stats = { nodes: nodes.length, edges: links.length };
+    stats = { nodes: nodes.filter((n) => n.kind !== "tag").length, tags: nodes.filter((n) => n.kind === "tag").length, edges: links.length };
+    groups = [...new Set(nodes.filter((n) => n.kind === "note" && n.group).map((n) => n.group))];
     fitted = old.size > 0;
     ticks = 0;
     restart(old.size === 0 ? 1 : 0.4);
@@ -239,17 +244,31 @@
     ctx.textBaseline = "top";
     const fs = 11.5 / Math.max(0.7, tf.k);
     ctx.font = `500 ${fs}px ${cssVar("--font-ui")}`;
-    for (const n of nodes) {
-      if (n.x === undefined) continue;
-      const important = focus ? n.id === focus.id || near!.has(n.id) : tf.k > 1.15 || n.degree >= 6 || nodes.length < 40;
-      if (!important || !match(n)) continue;
-      ctx.globalAlpha = focus && n.id !== focus.id && !near!.has(n.id) ? 0.2 : 1;
+    // A label that would overlap one already drawn is left out: the focused node
+    // first, then the most connected ones (hover a node to read the others).
+    // Only nodes inside the view (a large vault zoomed in stays fast), at most 300 labels.
+    const vx0 = -tf.x / tf.k - 100;
+    const vx1 = (w - tf.x) / tf.k + 100;
+    const vy0 = -tf.y / tf.k - 40;
+    const vy1 = (h - tf.y) / tf.k + 20;
+    const candidates = nodes
+      .filter((n) => n.x !== undefined && n.x > vx0 && n.x < vx1 && n.y! > vy0 && n.y! < vy1 && match(n) && (focus ? n.id === focus.id || near!.has(n.id) : tf.k > 1.15 || n.degree >= 6 || nodes.length < 40))
+      .sort((a, b) => (focus && a.id === focus.id ? -1 : focus && b.id === focus.id ? 1 : b.degree - a.degree))
+      .slice(0, 300);
+    const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    for (const n of candidates) {
       const label = n.label.length > 34 ? n.label.slice(0, 33) + "…" : n.label;
+      const half = ctx.measureText(label).width / 2;
+      const box = { x0: n.x! - half, x1: n.x! + half, y0: n.y! + n.r + 3, y1: n.y! + n.r + 3 + fs * 1.2 };
+      const isFocus = !!focus && n.id === focus.id;
+      if (!isFocus && placed.some((p) => box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0)) continue;
+      placed.push(box);
+      ctx.globalAlpha = 1;
       ctx.lineWidth = 3 / tf.k;
       ctx.strokeStyle = bg;
-      ctx.strokeText(label, n.x, n.y! + n.r + 3);
-      ctx.fillStyle = n.kind === "tag" ? "#2c8c99" : text;
-      ctx.fillText(label, n.x, n.y! + n.r + 3);
+      ctx.strokeText(label, n.x!, box.y0);
+      ctx.fillStyle = n.kind === "tag" ? cssVar(TAG_VAR) : text;
+      ctx.fillText(label, n.x!, box.y0);
     }
     ctx.globalAlpha = 1;
   }
@@ -354,8 +373,21 @@
     const ys = pts.map((n) => n.y!);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const pad = Math.min(70, Math.min(w, h) * 0.12);
-    const k = Math.min(2.2, Math.max(0.2, Math.min((w - pad * 2) / Math.max(1, x1 - x0), (h - pad * 2) / Math.max(1, y1 - y0))));
-    tf = { k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k };
+    // The labels of the leftmost and rightmost nodes stay inside the view
+    // (they are centred under their node, in screen pixels).
+    let padL = pad;
+    let padR = pad;
+    if (ctx) {
+      ctx.font = `500 11.5px ${cssVar("--font-ui")}`;
+      const half = (n: N) => Math.min(w * 0.3, ctx.measureText(n.label.length > 34 ? n.label.slice(0, 33) + "…" : n.label).width / 2) + 8;
+      padL = Math.max(pad * 0.5, half(pts[xs.indexOf(x0)]));
+      padR = Math.max(pad * 0.5, half(pts[xs.indexOf(x1)]));
+    }
+    const padT = Math.max(24, pad * 0.6);
+    const padB = Math.max(36, pad);
+    const kMax = local ? 1.5 : 2.2;
+    const k = Math.min(kMax, Math.max(0.2, Math.min((w - padL - padR) / Math.max(1, x1 - x0), (h - padT - padB) / Math.max(1, y1 - y0))));
+    tf = { k, x: padL + (w - padL - padR) / 2 - ((x0 + x1) / 2) * k, y: padT + (h - padT - padB) / 2 - ((y0 + y1) / 2) * k };
   }
 
   function recenter() {
@@ -414,15 +446,16 @@
       <label><input type="checkbox" bind:checked={showOrphans} /> {t("Notes isolées")}</label>
       <label><input type="checkbox" bind:checked={showMissing} /> {t("Notes à créer")}</label>
       <span class="grow"></span>
-      <span class="faint">{tn(stats.nodes, "{n} note", "{n} notes")} · {tn(stats.edges, "{n} lien", "{n} liens")}</span>
+      <span class="faint">{tn(stats.nodes, "{n} note", "{n} notes")}{#if stats.tags}{" · "}{tn(stats.tags, "{n} tag", "{n} tags")}{/if}{" · "}{tn(stats.edges, "{n} lien", "{n} liens")}</span>
       <button class="icon-btn" title={t("Recentrer")} aria-label={t("Recentrer")} onclick={recenter}><Icon name="focus" /></button>
     </div>
   {/if}
   <div class="canvas" bind:this={wrap}>
     <canvas bind:this={canvas} onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onwheel={onWheel} onpointerleave={() => { hover = null; draw(); }}></canvas>
-    {#if !local && groupColor.size}
+    {#if !local && groups.length}
       <div class="legend">
-        {#each [...groupColor.entries()] as [g, c] (g)}<span><i style:background={c}></i>{g}</span>{/each}
+        {#each groups as g, i (g)}<span><i style:background="var({GROUP_VARS[i % GROUP_VARS.length]})"></i>{g}</span>{/each}
+        {#if stats.tags}<span><i class="tag" style:background="var({TAG_VAR})"></i>{t("Tags")}</span>{/if}
       </div>
     {/if}
   </div>

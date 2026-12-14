@@ -34,21 +34,24 @@
     const q = query.trim();
     if (app.palette === "commands") {
       return commands
-        .filter((c) => !c.needsNote || app.activeNotePath)
+        .filter((c) => c.id !== "palette" && (!c.needsNote || app.activeNotePath))
         .map((c) => ({ c, s: fuzzyScore(q, `${labelOf(c)} ${t(c.group)} ${c.label}`) }))
         .filter((x) => x.s >= 0)
         .sort((a, b) => (q ? b.s - a.s : 0))
         .map(({ c }) => ({ id: c.id, label: labelOf(c), detail: t(c.group), keys: keysOf(c), run: () => c.run() }));
     }
     if (app.palette === "files") {
+      // Templates (title "{{title}}") are listed by file name, after the notes.
+      const tplDir = `${app.settings?.templates_folder || "Modèles"}/`;
+      const isTpl = (p: string) => p.startsWith(tplDir);
       const scored = app.notes
         .map((n) => ({ n, s: Math.max(fuzzyScore(q, n.title), fuzzyScore(q, n.path), ...n.aliases.map((a) => fuzzyScore(q, a))) }))
         .filter((x) => x.s >= 0);
-      if (!q) scored.sort((a, b) => b.n.mtime - a.n.mtime);
+      if (!q) scored.sort((a, b) => Number(isTpl(a.n.path)) - Number(isTpl(b.n.path)) || b.n.mtime - a.n.mtime);
       else scored.sort((a, b) => b.s - a.s);
       const out: Row[] = scored.slice(0, 80).map(({ n }) => ({
         id: n.path,
-        label: n.title,
+        label: n.title.includes("{{") ? n.stem : n.title,
         detail: n.path.replace(/\.md$/, ""),
         run: (e) => app.openNote(n.path, { newTab: true, otherPane: !!e?.altKey }),
       }));

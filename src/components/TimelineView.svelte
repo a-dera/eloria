@@ -5,9 +5,28 @@
 
   let mode = $state<"publication" | "lecture">("publication");
 
+  // A reading note without its own year or authors takes those of its source
+  // note (same citekey): older notes and the demo vault have none.
+  const sources = $derived.by(() => {
+    const m = new Map<string, NoteMeta>();
+    for (const n of app.notes) {
+      const key = n.frontmatter.citekey;
+      if (n.frontmatter.type === "source" && typeof key === "string") m.set(key.toLowerCase(), n);
+    }
+    return m;
+  });
+  function sourceOf(n: NoteMeta): NoteMeta | undefined {
+    const key = n.frontmatter.citekey;
+    return typeof key === "string" ? sources.get(key.toLowerCase()) : undefined;
+  }
+  function authorsOf(n: NoteMeta): string {
+    const a = n.frontmatter.auteurs ?? sourceOf(n)?.frontmatter.auteurs;
+    return Array.isArray(a) ? (a as string[]).slice(0, 2).join(", ") : "";
+  }
+
   function yearOf(n: NoteMeta): number | null {
     if (mode === "publication") {
-      const y = Number(n.frontmatter.annee ?? n.frontmatter.year);
+      const y = Number(n.frontmatter.annee ?? n.frontmatter.year ?? sourceOf(n)?.frontmatter.annee ?? sourceOf(n)?.frontmatter.year);
       return Number.isFinite(y) && y > 1000 ? y : null;
     }
     const d = String(n.frontmatter.lu_le ?? n.frontmatter.cree_le ?? "");
@@ -57,7 +76,7 @@
               <button class="it" onclick={(e) => app.openNote(n.path, { newTab: true, otherPane: e.altKey })}>
                 <span class="t">{n.title}</span>
                 <span class="faint">
-                  {Array.isArray(n.frontmatter.auteurs) ? (n.frontmatter.auteurs as string[]).slice(0, 2).join(", ") : ""}
+                  {authorsOf(n)}
                   {#if n.frontmatter.statut}<span class="st">{n.frontmatter.statut}</span>{/if}
                 </span>
               </button>
@@ -70,7 +89,13 @@
           <div class="year"><span class="y faint">{t("s.d.")}</span></div>
           <div class="items">
             {#each groups.undated as n (n.path)}
-              <button class="it" onclick={() => app.openNote(n.path, { newTab: true })}><span class="t">{n.title}</span></button>
+              <button class="it" onclick={(e) => app.openNote(n.path, { newTab: true, otherPane: e.altKey })}>
+                <span class="t">{n.title}</span>
+                <span class="faint">
+                  {authorsOf(n)}
+                  {#if n.frontmatter.statut}<span class="st">{n.frontmatter.statut}</span>{/if}
+                </span>
+              </button>
             {/each}
           </div>
         </li>

@@ -18,9 +18,28 @@ export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-/** FTS excerpt: \u0001 ... \u0002 wrap the matched terms. */
+/** FTS excerpt: \u0001 ... \u0002 wrap the matched terms. The Markdown markup is
+ *  removed (headings, links, emphasis, callouts, Eloria's block markers), the text stays. */
 export function snippetHtml(s: string): string {
-  return escapeHtml(s).replace(/\u0001/g, "<mark>").replace(/\u0002/g, "</mark>");
+  return escapeHtml(plainSnippet(s)).replace(/\u0001/g, "<mark>").replace(/\u0002/g, "</mark>");
+}
+
+/** A note excerpt without its Markdown markup (the \u0001/\u0002 markers are kept). */
+export function plainSnippet(s: string): string {
+  return s
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/^…?[\w.-]*:[\w:.-]*\s*-->/, " ") // marker comment cut at the start (« …ia:debut --> »)
+    .replace(/<!--[\s\S]*$/, " ") // comment cut at the end
+    .replace(/```+\w*/g, " ")
+    .replace(/(^|\s)#{1,6}(?=\s)/g, "$1")
+    .replace(/(^|\s)>+(?=\s)/g, "$1")
+    .replace(/\[![\w-]+\][+-]?/g, " ")
+    .replace(/(^|\s)[-*+] \[[ xX]\](?=\s)/g, "$1")
+    .replace(/!?\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_m, a: string, b?: string) => (b ?? a).trim())
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*|__|==|~~|`/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function stem(path: string): string {

@@ -1019,12 +1019,24 @@
     box-shadow: 0 0 0 2px var(--bg-raised), 0 0 0 4px currentColor;
     color: var(--text);
   }
+  /* Custom colour: a round swatch like the others, with a dashed ring. */
   input[type="color"] {
-    width: 30px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     border: 0;
+    border-radius: 50%;
     background: transparent;
     padding: 0;
+    outline: 1px dashed var(--line-strong);
+    outline-offset: 2px;
+    cursor: pointer;
+  }
+  input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 50%;
   }
   input[type="range"] {
     width: 100%;
@@ -1069,6 +1081,7 @@
     max-width: none;
   }
   /* Checkboxes shown as switches, aligned right. */
+  /* Same weight as the names of the other settings (.lbl). */
   .check {
     display: flex;
     align-items: center;
@@ -1076,6 +1089,8 @@
     padding: 14px 0;
     border-bottom: 1px solid var(--line);
     font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
     cursor: pointer;
   }
   .check input[type="checkbox"] {

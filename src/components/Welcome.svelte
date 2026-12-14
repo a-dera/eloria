@@ -58,7 +58,7 @@
             <button onclick={() => open(v)} disabled={busy}>
               <Icon name="vault" size={16} />
               <span class="name">{v.split(/[\\/]/).pop()}</span>
-              <span class="path">{v}</span>
+              <span class="path"><bdi>{v}</bdi></span>
             </button>
           </li>
         {/each}

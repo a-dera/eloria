@@ -30,7 +30,7 @@
   --line-strong: #cfccc5;
   --text: #201d29;
   --text-soft: #5b5766;
-  --text-faint: #908c99;
+  --text-faint: #8d8996;
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-text: color-mix(in srgb, var(--accent) 82%, #000);
   --mark: #fff2a8;
@@ -95,7 +95,8 @@
   --line-strong: #cbbb9e;
   --text: #3a2f22;
   --text-soft: #6a5b47;
-  --text-faint: #9a8a72;
+  --text-faint: #8f806a;
+  --danger: #b43c37;
   --mark: #f3dc84;
   --code-bg: #ebe1cd;
 }
@@ -381,7 +382,9 @@ body.resizing-y * {
   overflow: auto;
   user-select: text;
 }
-.cm-content {
+/* Prefixed: CodeMirror's base theme sets `margin: 0` on .cm-content, which kept
+   the text column on the left in wide panes and in focus mode. */
+.cm-editor .cm-content {
   max-width: var(--editor-width);
   margin: 0 auto;
   padding: 28px 48px 40vh !important;

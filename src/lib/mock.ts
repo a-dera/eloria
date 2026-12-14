@@ -571,11 +571,13 @@ export async function mockCall(cmd: string, a: Record<string, any>): Promise<unk
           if (m.tags.some((t) => t.toLowerCase() === tagQ || t.toLowerCase().startsWith(tagQ + "/"))) hits.push({ path: p, title: m.title, snippet: "" });
           continue;
         }
-        const i = c.toLowerCase().indexOf(q);
+        // Like the real index: the body only, without the front matter.
+        const fm = /^---\n[\s\S]*?\n---\n/.exec(c)?.[0].length ?? 0;
+        const i = c.toLowerCase().indexOf(q, fm);
         if (i >= 0) {
-          const s = Math.max(0, i - 60);
+          const s = Math.max(fm, i - 60);
           const snip = c.slice(s, i) + "\u0001" + c.slice(i, i + q.length) + "\u0002" + c.slice(i + q.length, i + q.length + 80);
-          hits.push({ path: p, title: m.title, snippet: (s > 0 ? "…" : "") + snip.replace(/\n/g, " ") + "…" });
+          hits.push({ path: p, title: m.title, snippet: (s > fm ? "…" : "") + snip.replace(/\n/g, " ") + "…" });
         }
       }
       return hits.slice(0, a.limit ?? 50);

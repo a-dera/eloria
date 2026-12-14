@@ -223,7 +223,7 @@
           {/each}
         </div>
         <div class="add">
-          <input class="input" list="prop-defs" placeholder={t("Nouvelle propriété (ex. statut)")} bind:value={newKey} onkeydown={(e) => e.key === "Enter" && addProp()} />
+          <input class="input" list="prop-defs" placeholder={t("Nouvelle propriété")} title={t("Nouvelle propriété (ex. statut)")} bind:value={newKey} onkeydown={(e) => e.key === "Enter" && addProp()} />
           <datalist id="prop-defs">
             {#each (app.settings?.property_defs ?? []).filter((d) => !(d.name in meta.frontmatter)) as d (d.name)}<option value={d.name}></option>{/each}
           </datalist>
