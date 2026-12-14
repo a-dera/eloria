@@ -86,9 +86,9 @@
         <table>
           <thead>
             <tr>
-              <th class="first"><button onclick={() => sort(0)}>{t("Article")} {sortCol === 0 ? (sortDir > 0 ? "▲" : "▼") : ""}</button></th>
+              <th class="first" aria-sort={sortCol === 0 ? (sortDir > 0 ? "ascending" : "descending") : undefined}><button onclick={() => sort(0)}>{t("Article")} {sortCol === 0 ? (sortDir > 0 ? "▲" : "▼") : ""}</button></th>
               {#each matrix.columns as [id, title], i (id)}
-                <th><button onclick={() => sort(i + 1)}>{title} {sortCol === i + 1 ? (sortDir > 0 ? "▲" : "▼") : ""}</button></th>
+                <th aria-sort={sortCol === i + 1 ? (sortDir > 0 ? "ascending" : "descending") : undefined}><button onclick={() => sort(i + 1)}>{title} {sortCol === i + 1 ? (sortDir > 0 ? "▲" : "▼") : ""}</button></th>
               {/each}
             </tr>
           </thead>
@@ -96,7 +96,7 @@
             {#each rows as r (r.path)}
               <tr>
                 <td class="first">
-                  <button class="who" onclick={() => open(r.path)} title={r.title}>{r.author_year}</button>
+                  <button class="who" onclick={() => open(r.path)} title={r.title}>{r.author_year || `@${r.citekey}`}</button>
                   {#if r.statut}<span class="statut">{r.statut}</span>{/if}
                 </td>
                 {#each r.cells as c, i (i)}
@@ -108,6 +108,7 @@
             {/each}
           </tbody>
         </table>
+        {#if !rows.length}<p class="none">{onlyEmpty && !filter.trim() ? t("Toutes les cases sont remplies.") : t("Aucune fiche ne correspond au filtre.")}</p>{/if}
       </div>
     {/if}
   {/if}
@@ -234,6 +235,13 @@
   .empty-cell .cell {
     color: var(--text-faint);
     text-align: center;
+  }
+  .none {
+    position: sticky;
+    left: 0;
+    margin: 0;
+    padding: 18px 12px;
+    color: var(--text-soft);
   }
   .empty,
   .error {

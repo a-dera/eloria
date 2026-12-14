@@ -83,7 +83,10 @@
 
   function open(citekey: string) {
     const p = app.fiches[citekey.toLowerCase()];
-    if (p) app.openNote(p, { newTab: true });
+    if (p) return app.openNote(p, { newTab: true });
+    // Not yet a source of the vault: its Zotero record.
+    const it = app.zoteroItems.find((i) => i.citekey.toLowerCase() === citekey.toLowerCase());
+    if (it) app.openView("zotero-item", { key: it.key, title: `@${it.citekey}` });
   }
   const pos = (x: N | string) => (typeof x === "string" ? nodes.find((n) => n.id === x) : x);
   const related = $derived.by(() => {
@@ -143,8 +146,20 @@
         {/if}
       {/each}
       {#each nodes as n (n.id)}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <g transform="translate({at(n)})" class:dim={related && !related.has(n.id)} onmouseenter={() => (hover = n.id)} onmouseleave={() => (hover = null)} onclick={() => open(n.id)}>
+        <g
+          transform="translate({at(n)})"
+          class="node"
+          class:dim={related && !related.has(n.id)}
+          role="button"
+          tabindex="0"
+          aria-label={`${n.label} : ${n.title}`}
+          onmouseenter={() => (hover = n.id)}
+          onmouseleave={() => (hover = null)}
+          onfocus={() => (hover = n.id)}
+          onblur={() => (hover = null)}
+          onclick={() => open(n.id)}
+          onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open(n.id))}
+        >
           <circle r={r(n)} />
           <text y={-r(n) - 4}>{n.label}</text>
           <title>{n.title} · {t("cité {a} fois, cite {b} documents de la bibliothèque", { a: n.deg, b: n.out })}</title>
@@ -164,7 +179,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 16px;
+    min-height: 47px;
+    padding: 8px 16px;
     border-bottom: 1px solid var(--line);
     font-size: 13px;
     flex-wrap: wrap;
@@ -208,6 +224,17 @@
     fill: var(--text-soft);
     text-anchor: middle;
     pointer-events: none;
+    /* Halo: the label stays readable over an arrow. */
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+  .node {
+    outline: none;
+  }
+  .node:focus-visible circle {
+    stroke: var(--text);
   }
   .dim {
     opacity: 0.15;

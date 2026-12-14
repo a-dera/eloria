@@ -89,6 +89,7 @@
         </li>
       {/each}
     </ul>
+    {#if rows.length && !shown.length}<p class="empty">{t("Aucune méthode ne correspond au filtre.")}</p>{/if}
   {/if}
 </div>
 
@@ -170,7 +171,7 @@
   .bar span {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--series-1);
     opacity: 0.8;
   }
   .docs {
