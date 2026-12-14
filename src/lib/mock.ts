@@ -339,9 +339,47 @@ const zann: ZAnnotation[] = [
   { key: "AN4", item_key: "ITEMBBBB", attachment_key: "ATTBBBBB", kind: "highlight", text: "SHAP values are the unique additive feature attribution satisfying local accuracy, missingness and consistency.", comment: "Définition à citer.", color: "#a28ae5", page_label: "3", sort_index: "1", page_index: null, tags: [], date_modified: "" },
 ];
 
+// ?stress in the URL: edge cases for the visual review (very long title, many
+// authors, missing metadata, long collection name, long annotation).
+const stress = typeof location !== "undefined" && location.search.includes("stress");
+// ?zotero-vide in the URL: Zotero not found (first launch on a machine without Zotero).
+const zoteroEmpty = typeof location !== "undefined" && location.search.includes("zotero-vide");
+if (stress) {
+  const many = Array.from({ length: 38 }, (_, i) => au(["Aminata", "Jean-Baptiste", "Wendkouni", "Marie-Claire"][i % 4], `Traoré-Ouédraogo${i + 1}`));
+  zitems.push(
+    {
+      key: "ITEMLONG", item_type: "journalArticle",
+      title: "Detecting Coordinated Fraud Rings in Interoperable Mobile Money Ecosystems of the West African Economic and Monetary Union: A Large-Scale Longitudinal Study Combining Graph Neural Networks, Explainable Boosting and Federated Learning Across Twelve Operators",
+      creators: many, date: "2025-01", year: 2025, publication: "Journal of Financial Crime Analytics and Digital Payment Systems Research",
+      doi: "10.1000/very-long-doi-identifier-for-a-stress-test.2025.000123456789", url: "",
+      abstract_note: "A long abstract. ".repeat(40).trim(), citekey: "traoreouedraogo2025detectingcoordinatedfraudrings",
+      tags: ["fraude", "mobile-money", "apprentissage-fédéré", "graphes", "explicabilité", "UEMOA", "interopérabilité", "très-long-tag-pour-tester-le-retour-à-la-ligne"],
+      collections: ["C4"], attachments: [{ key: "ATTLONG1", title: "PDF", content_type: "application/pdf", path: "" }],
+      fields: { publicationTitle: "Journal of Financial Crime Analytics and Digital Payment Systems Research", volume: "12", issue: "3", pages: "1201-1287", url: "https://example.org/a/very/long/url/that/never/ends/and/keeps/going/without/any/space/to/break/at/2025/000123456789" },
+      date_added: "2025-02-01", date_modified: "2025-02-01",
+    },
+    {
+      key: "ITEMNONE", item_type: "document", title: "", creators: [], date: "", year: null, publication: "", doi: "", url: "",
+      abstract_note: "", citekey: "anonyme", tags: [], collections: [], attachments: [], fields: {}, date_added: "", date_modified: "",
+    },
+  );
+  zann.push({
+    key: "ANLONG", item_key: "ITEMLONG", attachment_key: "ATTLONG1", kind: "highlight",
+    text: "Supercalifragilisticexpialidociousfraudringdetectionwithoutanyspacebetweenthewordsatall. " + "A very long highlighted passage. ".repeat(20),
+    comment: "Commentaire long. ".repeat(15), color: "#ff6666", page_label: "1234", sort_index: "1", page_index: null,
+    tags: ["ch2", "à-relire"], date_modified: "",
+  });
+  DEMO_WORKS.push({
+    title: "An Extremely Long Title About Mobile Money Fraud Detection That Goes On and On Across Several Lines to Check Wrapping in Every List of Results",
+    authors: many.map((c) => [c.first_name, c.last_name] as [string, string]), year: 2025, doi: "10.1000/stress.long", url: "",
+    venue: "Proceedings of the International Conference on Very Long Venue Names in Financial Technology", abstract_note: "Long abstract. ".repeat(30),
+    item_type: "journalArticle", citations: 12345, origin: "crossref", keywords: ["mobile money", "fraud", "graph neural networks", "explainability", "federated learning", "UEMOA"],
+  });
+}
+
 function summary(it: ZItem) {
   const a = it.creators;
-  const authors = a.length === 1 ? a[0].last_name : a.length === 2 ? `${a[0].last_name} & ${a[1].last_name}` : `${a[0].last_name} et al.`;
+  const authors = a.length === 0 ? "" : a.length === 1 ? a[0].last_name : a.length === 2 ? `${a[0].last_name} & ${a[1].last_name}` : `${a[0].last_name} et al.`;
   return {
     key: it.key, item_type: it.item_type, title: it.title, authors, year: it.year, citekey: it.citekey,
     publication: it.publication, annotation_count: zann.filter((x) => x.item_key === it.key).length,
@@ -703,17 +741,23 @@ export async function mockCall(cmd: string, a: Record<string, any>): Promise<unk
     case "ai_journal":
       return [];
     case "zotero_detect":
-      return { data_dir: "C:/Users/demo/Zotero", api: false };
+      return zoteroEmpty ? { data_dir: null, api: false } : { data_dir: "C:/Users/demo/Zotero", api: false };
     case "zotero_sync":
+      if (zoteroEmpty) throw "Zotero : base zotero.sqlite introuvable. Indique son dossier dans les réglages.";
+      return { items: zitems.length, annotations: zann.length, collections: 3, last_sync: new Date().toISOString(), source: "démo" };
     case "zotero_status":
+      if (zoteroEmpty) return { items: 0, annotations: 0, collections: 0, last_sync: null, source: null };
       return { items: zitems.length, annotations: zann.length, collections: 3, last_sync: new Date().toISOString(), source: "démo" };
     case "zotero_collections":
+      if (zoteroEmpty) return [];
       return [
         { key: "C1", name: "Thèse", parent: null, item_count: 1 },
         { key: "C2", name: "Ch2 État de l'art", parent: "C1", item_count: 1 },
         { key: "C3", name: "XAI", parent: "C1", item_count: 2 },
+        ...(stress ? [{ key: "C4", name: "Collection au nom vraiment très long pour vérifier les points de suspension", parent: "C3", item_count: 1 }] : []),
       ];
     case "zotero_items": {
+      if (zoteroEmpty) return [];
       let list = zitems;
       if (a.collection) list = list.filter((i) => i.collections.includes(a.collection));
       if (a.query) {

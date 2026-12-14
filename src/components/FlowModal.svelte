@@ -228,8 +228,20 @@
     color: var(--text-soft);
     cursor: pointer;
   }
+  .chip {
+    position: relative;
+  }
   .chip input {
-    display: none;
+    /* Hidden but still reachable with the keyboard (Tab, Space). */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .chip:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
   .chip.on {
     border-color: var(--accent);

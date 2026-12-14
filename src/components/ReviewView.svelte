@@ -4,6 +4,7 @@
   import { t, tk, tn, translateError } from "../lib/i18n.svelte";
   import type { AskAnswer, ItemSummary, Review } from "../lib/types";
   import MatrixView from "./MatrixView.svelte";
+  import { shortAuthors } from "../lib/util";
 
   // Literature review: articles to read, included, excluded; matrix of the included ones;
   // state-of-the-art draft written by the AI from the included reading notes only.
@@ -47,7 +48,7 @@
       .filter((n) => n.frontmatter.type === "source" && typeof n.frontmatter.citekey === "string" && !known.has(String(n.frontmatter.citekey).toLowerCase()))
       .map((n) => ({
         key: n.path, item_type: String(n.frontmatter.type_document ?? ""), title: n.title, citekey: String(n.frontmatter.citekey),
-        authors: Array.isArray(n.frontmatter.auteurs) ? n.frontmatter.auteurs.map(String).join(", ") : "", year: Number(n.frontmatter.annee) || null,
+        authors: Array.isArray(n.frontmatter.auteurs) ? shortAuthors(n.frontmatter.auteurs.map(String)) : "", year: Number(n.frontmatter.annee) || null,
         publication: String(n.frontmatter.publication ?? ""), annotation_count: 0,
       }));
     return [...app.zoteroItems, ...own]
@@ -107,9 +108,11 @@
         <input class="input" bind:value={query} placeholder={t("Ajouter un article de la bibliothèque (titre, auteur, clé)…")} aria-label={t("Ajouter un article")} />
         {#each candidates as c (c.key)}
           <div class="cand">
-            <span class="ct">{c.authors}{c.year ? ` (${c.year})` : ""} · {c.title}</span>
-            <button class="btn small" onclick={() => setStatus(c.citekey, "à lire")}>{t("Ajouter")}</button>
+            <span class="ct" title={c.title}>{c.authors || `@${c.citekey}`}{c.year ? ` (${c.year})` : ""} · {c.title || t("(sans titre)")}</span>
+            <button class="btn small" onclick={() => { setStatus(c.citekey, "à lire"); query = ""; }}>{t("Ajouter")}</button>
           </div>
+        {:else}
+          {#if query.trim()}<p class="faint small none">{t("Aucun article de la bibliothèque ne correspond (ou il est déjà dans la revue).")}</p>{/if}
         {/each}
       </div>
       <div class="cols">
@@ -131,7 +134,7 @@
                   {:else}
                     <span class="faint small">{t("sans fiche")}</span>
                   {/if}
-                  <button class="btn small ghost" title={t("Retirer de la revue")} onclick={() => setStatus(a.citekey, "")}>×</button>
+                  <button class="btn small ghost" title={t("Retirer de la revue")} aria-label={t("Retirer de la revue")} onclick={() => setStatus(a.citekey, "")}>×</button>
                 </div>
               </div>
             {:else}
@@ -151,7 +154,12 @@
           <button class="btn primary" disabled={drafting || !included.length || !app.settings?.ai_enabled} onclick={runDraft}>{drafting ? t("Rédaction…") : t("Rédiger le brouillon (IA)")}</button>
           {#if drafting}<button class="btn" onclick={() => api.aiCancel()}>{t("Arrêter")}</button>{/if}
           {#if answer}<button class="btn" onclick={saveDraft}>{t("Enregistrer en note")}</button>{/if}
-          {#if !app.settings?.ai_enabled}<span class="faint small">{t("IA désactivée (Réglages › Intelligence artificielle).")}</span>{/if}
+          {#if !app.settings?.ai_enabled}
+            <span class="faint small">{t("IA désactivée.")}</span>
+            <button class="btn small" onclick={() => app.openSettings("ia")}>{t("Ouvrir les réglages")}</button>
+          {:else if !included.length}
+            <span class="faint small">{t("Inclus d'abord des articles dans l'onglet « Articles ».")}</span>
+          {/if}
         </div>
         {#if answer?.unverified.length}<p class="error">{t("À vérifier, absent de tes extraits et de ta bibliothèque : {list}", { list: answer.unverified.join(", ") })}</p>{/if}
         {#if draft}<pre class="out">{draft}</pre>{/if}
@@ -215,6 +223,9 @@
   .add .input {
     width: 100%;
   }
+  .none {
+    margin: 6px 2px 0;
+  }
   .cand {
     display: flex;
     align-items: center;
@@ -230,7 +241,7 @@
   }
   .cols {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 14px;
   }
   section {
@@ -289,6 +300,7 @@
   }
   .draft .row {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
   }

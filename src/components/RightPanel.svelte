@@ -4,7 +4,7 @@
   import { api } from "../lib/api";
   import { editors } from "../lib/editor/registry";
   import type { ItemSummary, LinkRef, SearchHit } from "../lib/types";
-  import { escapeHtml, parsePropInput, propText, snippetHtml } from "../lib/util";
+  import { escapeHtml, parsePropInput, propText, shortAuthors, snippetHtml } from "../lib/util";
   import { initialValue, linkTarget, propDef, typedValue } from "../lib/custom";
   import Icon from "./Icon.svelte";
   import GraphView from "./GraphView.svelte";
@@ -41,7 +41,18 @@
     const text = v.state.doc.toString();
     const keys = new Set<string>();
     for (const g of text.matchAll(/\[[^\[\]\n]*@[^\[\]\n]*\]/g)) for (const k of g[0].matchAll(/@([\p{L}\p{N}_][\p{L}\p{N}_:.\-]*[\p{L}\p{N}_])/gu)) keys.add(k[1].toLowerCase());
-    cites = app.zoteroItems.filter((i) => keys.has(i.citekey.toLowerCase()));
+    const zotero = app.zoteroItems.filter((i) => keys.has(i.citekey.toLowerCase()));
+    // Sources added without Zotero (DOI, PDF, BibTeX) are cited references too.
+    const known = new Set(zotero.map((i) => i.citekey.toLowerCase()));
+    const own: ItemSummary[] = app.notes
+      .filter((n) => n.frontmatter.type === "source" && typeof n.frontmatter.citekey === "string")
+      .filter((n) => keys.has(String(n.frontmatter.citekey).toLowerCase()) && !known.has(String(n.frontmatter.citekey).toLowerCase()))
+      .map((n) => ({
+        key: n.path, item_type: String(n.frontmatter.type_document ?? ""), title: n.title, citekey: String(n.frontmatter.citekey),
+        authors: Array.isArray(n.frontmatter.auteurs) ? shortAuthors(n.frontmatter.auteurs.map(String)) : "", year: Number(n.frontmatter.annee) || null,
+        publication: String(n.frontmatter.publication ?? ""), annotation_count: 0,
+      }));
+    cites = [...zotero, ...own];
   });
 
   const grouped = $derived.by(() => {
@@ -149,7 +160,7 @@
         {#each cites as c (c.key)}
           {@const fiche = app.fiches[c.citekey.toLowerCase()]}
           <button class="ref" onclick={() => (fiche ? app.openNote(fiche) : app.openView("zotero-item", { key: c.key, title: `@${c.citekey}` }))}>
-            <span class="rt">{c.authors} ({c.year ?? t("s.d.")})</span>
+            <span class="rt">{c.authors || `@${c.citekey}`} ({c.year ?? t("s.d.")})</span>
             <span class="faint">{c.title}</span>
           </button>
         {/each}

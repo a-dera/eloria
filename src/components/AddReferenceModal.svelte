@@ -52,7 +52,7 @@
   const scholar = (title: string) => `https://scholar.google.com/scholar?q=${encodeURIComponent(title)}`;
 </script>
 
-<Modal title={t("Ajouter une référence")} width={720} onclose={() => (app.addRefOpen = false)}>
+<Modal title={t("Ajouter une référence")} width={720} top onclose={() => (app.addRefOpen = false)}>
   <div
     class="body"
     class:dropping
@@ -63,7 +63,7 @@
     ondrop={onDrop}
   >
     <form class="row" onsubmit={(e) => { e.preventDefault(); search(); }}>
-      <input bind:this={input} bind:value={query} placeholder={t("DOI, lien doi.org, ou titre et auteurs")} aria-label={t("DOI ou titre")} />
+      <input class="input" bind:this={input} bind:value={query} placeholder={t("DOI, lien doi.org, ou titre et auteurs")} aria-label={t("DOI ou titre")} />
       <button class="btn primary" type="submit" disabled={busy || !query.trim()}>{busy ? t("Recherche…") : t("Chercher")}</button>
     </form>
     <p class="hint">{t("Métadonnées de Crossref, complétées par OpenAlex et Semantic Scholar (résumé, mots-clés). L'article devient une source du coffre, avec la même vue que les documents Zotero ; tu peux ensuite y joindre des fiches.")}</p>
@@ -110,6 +110,7 @@
   }
   .row input {
     flex: 1;
+    min-width: 0;
   }
   .hint {
     margin: 8px 0 0;
@@ -133,6 +134,7 @@
   }
   .w-title {
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
   .w-meta {
     font-size: 12.5px;

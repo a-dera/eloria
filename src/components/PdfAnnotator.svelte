@@ -63,7 +63,7 @@
   let selected = $state<string | null>(null);
   /** Text selection waiting for a colour. */
   let pending = $state<{ page: number; rects: [number, number, number, number][]; text: string; x: number; y: number } | null>(null);
-  const pageEls: HTMLDivElement[] = [];
+  let pageEls = $state<HTMLDivElement[]>([]);
   const rendered = new Map<number, number>(); // page -> rendered scale
   let observer: IntersectionObserver | null = null;
   /** "Figure" mode: frame an area of a page to add it to the source. */
@@ -182,10 +182,7 @@
       (entries) => {
         for (const en of entries) {
           const n = Number((en.target as HTMLElement).dataset.page);
-          if (en.isIntersecting) {
-            renderPage(n);
-            if (en.intersectionRatio > 0.3) current = n;
-          }
+          if (en.isIntersecting) renderPage(n);
         }
       },
       { root: scroller, rootMargin: "400px 0px", threshold: [0, 0.3, 0.6] },
@@ -215,9 +212,39 @@
   }
 
   function setScale(s: number) {
-    scale = Math.min(3, Math.max(0.5, Math.round(s * 100) / 100));
+    const next = Math.min(3, Math.max(0.5, Math.round(s * 100) / 100));
+    if (next === scale) return;
+    // The point in the middle of the view stays in place.
+    const el = scroller;
+    const at = el ? (el.scrollTop + el.clientHeight / 2) / Math.max(1, el.scrollHeight) : 0;
+    scale = next;
     rendered.clear();
-    tick().then(() => pageEls.forEach((el, i) => el && el.getBoundingClientRect().bottom > 0 && renderPage(i + 1)));
+    tick().then(() => {
+      if (el) el.scrollTop = at * el.scrollHeight - el.clientHeight / 2;
+      renderVisible();
+    });
+  }
+
+  /** Pages in view (with a margin): the others are drawn when they come near. */
+  function renderVisible() {
+    if (!scroller) return;
+    const box = scroller.getBoundingClientRect();
+    pageEls.forEach((el, i) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > box.top - 400 && r.top < box.bottom + 400) renderPage(i + 1);
+    });
+  }
+
+  /** Current page: the one at the upper third of the view. */
+  function onScroll() {
+    if (!scroller) return;
+    const y = scroller.scrollTop + scroller.clientHeight / 3;
+    let n = 1;
+    pageEls.forEach((el, i) => {
+      if (el && el.offsetTop <= y) n = i + 1;
+    });
+    current = n;
   }
 
   function goto(n: number) {
@@ -226,10 +253,15 @@
   }
 
   /** Text selection in a page: offers the highlight colours. */
-  function onMouseUp() {
+  function onMouseUp(e: MouseEvent) {
     if (!rel) return;
+    if ((e.target as HTMLElement | null)?.closest(".pop")) return;
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    // A click elsewhere in the page closes the colour choice.
+    if (!sel || sel.isCollapsed || !sel.rangeCount) {
+      pending = null;
+      return;
+    }
     const range = sel.getRangeAt(0);
     const pageEl = (range.commonAncestorContainer instanceof Element ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement)?.closest(".pg") as HTMLDivElement | null;
     if (!pageEl) return;
@@ -242,7 +274,10 @@
     if (!rects.length) return;
     const last = range.getClientRects()[range.getClientRects().length - 1];
     const host = scroller!.getBoundingClientRect();
-    pending = { page: Number(pageEl.dataset.page), rects: mergeRects(rects), text, x: last.right - host.left + scroller!.scrollLeft, y: last.bottom - host.top + scroller!.scrollTop + 6 };
+    // The colour bar (about 230 px, centred on x) stays inside the reader.
+    const half = 118;
+    const x = Math.min(Math.max(last.right - host.left, half), Math.max(half, scroller!.clientWidth - half)) + scroller!.scrollLeft;
+    pending = { page: Number(pageEl.dataset.page), rects: mergeRects(rects), text, x, y: last.bottom - host.top + scroller!.scrollTop + 6 };
   }
 
   /** Merges the pieces of a same line (the text layer splits by word). */
@@ -296,8 +331,11 @@
     persist();
   }
 
-  function remove(id: string) {
-    annots = annots.filter((a) => a.id !== id);
+  async function remove(id: string) {
+    const a = annots.find((x) => x.id === id);
+    // A written comment is not lost without a confirmation.
+    if (a?.comment.trim() && !(await app.confirm(t("Supprimer l'annotation"), t("Son commentaire sera supprimé avec elle."), true, t("Supprimer")))) return;
+    annots = annots.filter((x) => x.id !== id);
     persist();
   }
 
@@ -340,13 +378,17 @@
     <span class="name" title={name}>{name}</span>
     {#if numPages}<span class="faint">{t("page {n} sur {total}", { n: current, total: numPages })}</span>{/if}
     <span class="grow"></span>
-    <button class="icon-btn" title={t("Réduire")} aria-label={t("Réduire")} onclick={() => setScale(scale - 0.15)}>−</button>
-    <span class="faint">{Math.round(scale * 100)} %</span>
-    <button class="icon-btn" title={t("Agrandir")} aria-label={t("Agrandir")} onclick={() => setScale(scale + 0.15)}>+</button>
+    <span class="group">
+      <button class="icon-btn" title={t("Réduire")} aria-label={t("Réduire")} onclick={() => setScale(scale - 0.15)}>−</button>
+      <span class="faint">{Math.round(scale * 100)} %</span>
+      <button class="icon-btn" title={t("Agrandir")} aria-label={t("Agrandir")} onclick={() => setScale(scale + 0.15)}>+</button>
+    </span>
     {#if rel}
-      <button class="btn small" class:on={figureMode} aria-pressed={figureMode} title={t("Encadre une figure dans une page : elle est ajoutée à la source du document")} onclick={() => (figureMode = !figureMode)}>{capturing ? t("Capture…") : t("Figure")}</button>
-      <button class="btn small" onclick={addPageNote}>{t("Note sur la page")}</button>
-      <button class="btn small ghost" class:on={showSide} onclick={() => (showSide = !showSide)}>{tn(annots.length, "{n} annotation", "{n} annotations")}</button>
+      <span class="group tools">
+        <button class="btn small" class:on={figureMode} aria-pressed={figureMode} title={t("Encadre une figure dans une page : elle est ajoutée à la source du document")} onclick={() => (figureMode = !figureMode)}>{capturing ? t("Capture…") : t("Figure")}</button>
+        <button class="btn small" onclick={addPageNote}>{t("Note sur la page")}</button>
+        <button class="btn small ghost" class:on={showSide} aria-pressed={showSide} onclick={() => (showSide = !showSide)}>{tn(annots.length, "{n} annotation", "{n} annotations")}</button>
+      </span>
     {:else}
       {#if onPick}
         <span class="faint hint" title={t("Double-clic dans le PDF : la ligne correspondante du source")}>{t("double-clic : aller au source")}</span>
@@ -356,8 +398,8 @@
     {/if}
   </div>
   <div class="body">
-    <div class="scroll" bind:this={scroller} role="document">
-      {#if error}<p class="error">{error}</p>{/if}
+    <div class="scroll" bind:this={scroller} role="document" onscroll={onScroll}>
+      {#if error}<p class="error">{error}</p>{:else if !sizes.length}<p class="loading" role="status">{t("Ouverture du PDF…")}</p>{/if}
       {#each sizes as s, i (i)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="pg" data-page={i + 1} bind:this={pageEls[i]} style:width="{s.w * scale}px" style:height="{s.h * scale}px" ondblclick={(e) => onDbl(e, i + 1)}>
@@ -444,14 +486,15 @@
     text-overflow: ellipsis;
     flex-shrink: 1;
   }
+  /* Narrow reader: the tools go to a second line rather than being cut off. */
   .bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 4px 8px;
     white-space: nowrap;
-    overflow: hidden;
-    height: 38px;
-    padding: 0 10px 0 14px;
+    min-height: 38px;
+    padding: 4px 10px 4px 14px;
     color: var(--text-soft);
     font-size: 12.5px;
     flex-shrink: 0;
@@ -468,6 +511,15 @@
   }
   .grow {
     flex: 1;
+  }
+  .group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .group.tools {
+    flex-wrap: wrap;
+    row-gap: 4px;
   }
   .faint {
     color: var(--text-faint);
@@ -555,7 +607,7 @@
     cursor: pointer;
   }
   .side {
-    width: 280px;
+    width: min(280px, 45%);
     flex-shrink: 0;
     overflow: auto;
     border-left: 1px solid var(--line);
@@ -610,6 +662,12 @@
   .error {
     color: var(--danger);
     padding: 16px;
+  }
+  .loading {
+    margin: 0;
+    padding: 16px;
+    color: var(--text-soft);
+    text-align: center;
   }
   .figlayer {
     position: absolute;

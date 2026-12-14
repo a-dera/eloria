@@ -85,7 +85,7 @@
 
     {#if tab === "citations"}
       <p class="hint">{t("Chaque phrase qui cite est confrontée à ce que ton coffre sait du document cité (résumé, fiche, texte du PDF). Un verdict à vérifier, pas une preuve.")}</p>
-      <button class="btn primary" disabled={busy || !req.path} onclick={check}>{busy ? t("Vérification…") : t("Vérifier les citations de {name}", { name: req.path.split("/").pop() ?? "" })}</button>
+      <button class="btn primary start" disabled={busy || !req.path} onclick={check}>{busy ? t("Vérification…") : t("Vérifier les citations de {name}", { name: (req.path.split("/").pop() ?? "").replace(/\.md$/i, "") })}</button>
       {#if verdicts}
         <p class="sum">
           {tn(verdicts.length, "{n} citation vérifiée", "{n} citations vérifiées")} ·
@@ -200,8 +200,20 @@
     background: var(--accent-soft);
     color: var(--text);
   }
+  .chips label {
+    position: relative;
+  }
   .chips input {
-    display: none;
+    /* Hidden but still reachable with the keyboard (Tab, Space). */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .chips label:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
   textarea {
     width: 100%;
@@ -216,6 +228,9 @@
   .row {
     display: flex;
     gap: 6px;
+  }
+  .start {
+    align-self: flex-start;
   }
   .out {
     margin: 0;
