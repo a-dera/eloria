@@ -383,13 +383,15 @@
   }
   .srcs {
     margin: 4px 0;
-    padding-left: 18px;
+    padding-left: 0;
+    list-style: none;
     color: var(--text-faint);
   }
   .srcs li.used {
     color: var(--text);
   }
   .srcs button {
+    display: block;
     border: 0;
     background: none;
     padding: 1px 0;
