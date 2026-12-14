@@ -940,7 +940,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "eloria"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "base64 0.22.1",
  "eloria-core",
@@ -958,7 +958,7 @@ dependencies = [
 
 [[package]]
 name = "eloria-core"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -982,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "eloria-mcp"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "eloria-core",
  "serde_json",
