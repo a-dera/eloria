@@ -19,6 +19,8 @@ tests/ui/
 playwright.config.ts
 crates/eloria-core/examples/
 docs/internal/
+# Update signing key (scripts/bundle.mjs reads .tauri/eloria.key). Never commit it.
+.tauri/
 # Sidecar binaries copied by scripts/bundle.mjs
 src-tauri/binaries/
 scripts/capture.mjs

@@ -64,7 +64,7 @@ Prerequisites: Rust (stable), Node.js 20+, and the [Tauri system dependencies](h
 
 ## Privacy
 
-Your notes stay on your computer. Nothing is sent anywhere unless you use an online feature yourself (metadata lookup, AI). API keys are stored in the operating system's credential store, never in files. See [SECURITY.md](SECURITY.md).
+Your notes stay on your computer. Nothing is sent anywhere unless you use an online feature yourself (metadata lookup, AI). At startup, Eloria asks GitHub whether a newer version exists (no vault data is sent); turn this off in *Settings › About*. API keys are stored in the operating system's credential store, never in files. See [SECURITY.md](SECURITY.md).
 
 ## Built with
 

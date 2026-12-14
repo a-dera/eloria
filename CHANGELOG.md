@@ -2,6 +2,15 @@
 
 All notable changes to Eloria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com), and the project uses [Semantic Versioning](https://semver.org). Each section is copied into the release notes.
 
+## 0.3.2 · unreleased
+
+### Added
+- Automatic updates: at startup Eloria checks the latest GitHub release (one request, no vault data; can be turned off in Settings › About), then downloads the update, checks its signature, installs it and restarts. Also available by hand in Settings › About.
+
+### Changed
+- The Windows installer follows the Windows display language instead of asking for one, so updates install without any question.
+- Settings › About shows the author as Amédée DERA.
+
 ## 0.3.1 · 2026-12-14
 
 ### Distribution

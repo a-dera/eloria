@@ -55,6 +55,11 @@ jobs:
       - run: npm ci
       - name: Installers
         shell: bash
+        # Update signatures (.sig): repository secret TAURI_SIGNING_PRIVATE_KEY, the content of
+        # .tauri/eloria.key. Without it the installers are built unsigned for updates.
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: npm run bundle -- ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
       - name: Collect installers
         shell: bash
@@ -64,6 +69,14 @@ jobs:
           dir=target/${{ matrix.target && format('{0}/', matrix.target) || '' }}release/bundle
           for f in $dir/{nsis/*.exe,msi/*.msi,deb/*.deb,rpm/*.rpm,appimage/*.AppImage,dmg/*.dmg}; do
             cp "$f" out/
+            if [ -f "$f.sig" ]; then cp "$f.sig" out/; fi
+          done
+          # macOS update archive: Tauri names it Eloria.app.tar.gz for both architectures.
+          version=$(node -p "require('./package.json').version")
+          arch=$([ "${{ matrix.target }}" = "x86_64-apple-darwin" ] && echo x64 || echo aarch64)
+          for f in $dir/macos/*.app.tar.gz; do
+            cp "$f" "out/Eloria_${version}_${arch}.app.tar.gz"
+            if [ -f "$f.sig" ]; then cp "$f.sig" "out/Eloria_${version}_${arch}.app.tar.gz.sig"; fi
           done
           ls -l out
       - uses: actions/upload-artifact@v4
@@ -83,12 +96,13 @@ jobs:
         with:
           path: out
           merge-multiple: true
-      - name: Checksums and release notes
+      - name: Checksums, release notes and latest.json
         run: |
-          cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
+          cd out && sha256sum $(ls | grep -v '\.sig$') > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
           version="${GITHUB_REF_NAME#v}"
           awk -v v="## $version" 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
           cat notes.md
+          node scripts/latest-json.mjs out "$version"
       # Published directly: this job only runs when every platform built successfully.
       - uses: softprops/action-gh-release@v2
         with:

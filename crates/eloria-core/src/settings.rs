@@ -127,6 +127,8 @@ pub struct Settings {
     pub local_api_port: u16,
     /// Token required by the local API (generated on activation)
     pub local_api_token: String,
+    /// Look for a new version of Eloria at startup (one request to GitHub, no vault data)
+    pub check_updates: bool,
     /// Inbox: captures land here before being filed
     pub inbox_folder: String,
     /// Reading chain: the status of reading notes moves forward on its own (to read, in progress, read, used)
@@ -213,6 +215,7 @@ impl Default for Settings {
             local_api: false,
             local_api_port: 27123,
             local_api_token: String::new(),
+            check_updates: true,
             ai_agents: vec![
                 AiAgent { name: "Relecteur de chapitre".into(), instructions: "Relis comme un membre exigeant du jury : cohérence de l'argumentation, affirmations non étayées, sources manquantes, en citant les extraits.".into() },
                 AiAgent { name: "Méthodologue".into(), instructions: "Concentre-toi sur les méthodes, les données, les protocoles d'évaluation et leurs limites ; compare-les entre les extraits.".into() },
@@ -281,6 +284,8 @@ mod tests_personnalisation {
         std::fs::write(&path, r#"{"language":"fr","theme":"dark"}"#).unwrap();
         let mut s = Settings::load(&path);
         assert_eq!(s.theme, "dark");
+        // A setting added later takes its default value.
+        assert!(s.check_updates);
         s.property_defs.push(PropDef { name: "statut".into(), kind: "choix".into(), options: vec!["à lire".into(), "lue".into()] });
         s.saved_views.push(SavedView { name: "Fiches à lire".into(), type_filter: "fiche".into(), sort_key: "annee".into(), sort_dir: -1, ..Default::default() });
         s.custom_commands.push(CustomCommand { name: "Nouvelle réunion".into(), kind: "modele".into(), arg: "Réunion".into(), folder: "Réunions".into() });

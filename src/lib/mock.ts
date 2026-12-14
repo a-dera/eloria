@@ -67,6 +67,7 @@ let settings: Settings = {
   auto_reading_status: true,
   inbox_folder: "Boîte de réception",
   local_api: false,
+  check_updates: true,
   goal_fiches_week: 3,
   goal_words_day: 500,
   focus_minutes: 25,

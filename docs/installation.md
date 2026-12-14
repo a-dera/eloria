@@ -20,6 +20,10 @@ xattr -dr com.apple.quarantine /Applications/Eloria.app
 
 Every release lists the SHA-256 checksum of each file (`SHA256SUMS.txt`).
 
+### Updates
+
+From version 0.3.2, Eloria updates itself. At startup it asks GitHub whether a newer version exists (a single request, with no data from your vault), shows a message when there is one, and installs it from *Settings › About › Install and restart*. Every update is signed, and Eloria refuses a file whose signature does not match. You can turn the startup check off in *Settings › About* and still check by hand. The `.AppImage` updates itself on Linux; with the `.deb` or `.rpm`, install the new package.
+
 ### Uninstalling
 
 Uninstalling removes the application only. Your vaults (note folders) and your settings are never deleted.

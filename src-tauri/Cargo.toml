@@ -19,6 +19,10 @@ tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-window-state = "2"
+# Updates: the system TLS (schannel on Windows) instead of rustls, which pulls ring and needs
+# clang on Windows ARM64.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "zip"] }
+tauri-plugin-process = "2"
 serde.workspace = true
 serde_json.workspace = true
 notify = "8"

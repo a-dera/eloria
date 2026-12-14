@@ -37,6 +37,7 @@ export interface Settings {
   focus_minutes: number;
   local_api_port: number;
   local_api_token: string;
+  check_updates: boolean;
   embed_model: string;
   embed_url: string;
   backup_interval_hours: number;

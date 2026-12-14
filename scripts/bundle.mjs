@@ -29,8 +29,20 @@ const binDir = path.join(root, "src-tauri", "binaries");
 fs.mkdirSync(binDir, { recursive: true });
 fs.copyFileSync(path.join(out, `eloria-mcp${ext}`), path.join(binDir, `eloria-mcp-${triple}${ext}`));
 
+// Update signatures (.sig next to each installer, used by latest.json): with the private key
+// from TAURI_SIGNING_PRIVATE_KEY, or from .tauri/eloria.key in the project (git-ignored).
+// Without a key the installers are still built, but they cannot be offered as updates.
+const keyFile = path.join(root, ".tauri", "eloria.key");
+if (!env.TAURI_SIGNING_PRIVATE_KEY && fs.existsSync(keyFile)) env.TAURI_SIGNING_PRIVATE_KEY = fs.readFileSync(keyFile, "utf8").trim();
+const signed = !!env.TAURI_SIGNING_PRIVATE_KEY;
+if (signed) env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ??= "";
+else console.warn("No update signing key (.tauri/eloria.key or TAURI_SIGNING_PRIVATE_KEY): installers without update signatures.");
+
 // Configuration added for this build only: `npm run app` does not need the sidecar.
 const extra = path.join(target, "tauri.bundle.conf.json");
-fs.writeFileSync(extra, JSON.stringify({ bundle: { externalBin: ["binaries/eloria-mcp"] } }, null, 2));
+fs.writeFileSync(
+  extra,
+  JSON.stringify({ bundle: { externalBin: ["binaries/eloria-mcp"], createUpdaterArtifacts: signed } }, null, 2),
+);
 run(`npx tauri build --config "${extra}" ${args.join(" ")}`);
 console.log(`Installers in ${path.join(out, "bundle")}`);

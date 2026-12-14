@@ -41,6 +41,8 @@
     "@tauri-apps/api": "^2.1.0",
     "@tauri-apps/plugin-dialog": "^2.0.0",
     "@tauri-apps/plugin-opener": "^2.0.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "d3-force": "^3.0.0",
     "katex": "^0.16.11",
     "mermaid": "^11.4.0",

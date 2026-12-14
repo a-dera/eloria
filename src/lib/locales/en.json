@@ -1610,5 +1610,18 @@
   "Chargement de la revue…": "Loading the review…",
   "Lecture de la taxonomie…": "Reading the taxonomy…",
   "Analyse de tes chapitres…": "Analysing your chapters…",
-  "Commence à écrire. Tape / pour insérer un bloc, [[ pour un lien, [@ pour citer.": "Start writing. Type / to insert a block, [[ for a link, [@ to cite."
+  "Commence à écrire. Tape / pour insérer un bloc, [[ pour un lien, [@ pour citer.": "Start writing. Type / to insert a block, [[ for a link, [@ to cite.",
+  "La version {v} est disponible.": "Version {v} is available.",
+  "Installer et redémarrer": "Install and restart",
+  "Téléchargement de la version {v}…": "Downloading version {v}…",
+  "Téléchargement de la version {v} : {p} %": "Downloading version {v}: {p}%",
+  "Installation de la version {v}, Eloria va redémarrer…": "Installing version {v}, Eloria will restart…",
+  "Rechercher une mise à jour": "Check for updates",
+  "Eloria est à jour.": "Eloria is up to date.",
+  "Impossible de vérifier les mises à jour pour l'instant.": "Cannot check for updates right now.",
+  "Rechercher les mises à jour au démarrage": "Check for updates at startup",
+  "Une seule requête vers GitHub, sans aucune donnée de ton coffre. Chaque mise à jour est signée : Eloria refuse un fichier dont la signature ne correspond pas.": "A single request to GitHub, with no data from your vault. Every update is signed: Eloria refuses a file whose signature does not match.",
+  "Eloria {v} est disponible.": "Eloria {v} is available.",
+  "Voir": "View",
+  "La version {v} n'a pas pu être installée : rien n'a été modifié. Réessaie plus tard ou télécharge-la depuis le site d'Eloria.": "Version {v} could not be installed: nothing was changed. Try again later, or download it from the Eloria website."
 }

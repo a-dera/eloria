@@ -1,6 +1,9 @@
 # macOS installers on Codemagic (free plan: 500 macOS M2 minutes a month for a personal account).
-# Builds the Apple Silicon and Intel .dmg on a version tag (v*) or when started by hand, and keeps
-# them as build artifacts. Same steps as the macOS jobs of .github/workflows/release.yml.
+# Builds the Apple Silicon and Intel .dmg and the signed update archives, on a version tag (v*)
+# or when started by hand, and keeps them in dist/ as build artifacts.
+# Update signatures: create an environment variable group "updater" in Codemagic holding
+# TAURI_SIGNING_PRIVATE_KEY (content of .tauri/eloria.key, marked secure). Without it the .dmg
+# files are built, but no .app.tar.gz.sig, so macOS gets no automatic updates for that version.
 workflows:
   macos:
     name: macOS installers
@@ -8,6 +11,10 @@ workflows:
     max_build_duration: 90
     environment:
       node: 22
+      groups:
+        - updater
+      vars:
+        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
     triggering:
       events:
         - tag
@@ -31,5 +38,19 @@ workflows:
         script: |
           source "$HOME/.cargo/env"
           npm run bundle -- --target x86_64-apple-darwin
+      - name: Collect
+        script: |
+          version=$(node -p "require('./package.json').version")
+          mkdir -p dist
+          for arch in aarch64 x86_64; do
+            b=target/$arch-apple-darwin/release/bundle
+            cp $b/dmg/*.dmg dist/
+            short=$([ $arch = x86_64 ] && echo x64 || echo aarch64)
+            for f in $b/macos/*.app.tar.gz; do
+              cp "$f" "dist/Eloria_${version}_${short}.app.tar.gz"
+              if [ -f "$f.sig" ]; then cp "$f.sig" "dist/Eloria_${version}_${short}.app.tar.gz.sig"; fi
+            done
+          done
+          ls -l dist
     artifacts:
-      - target/*/release/bundle/dmg/*.dmg
+      - dist/*

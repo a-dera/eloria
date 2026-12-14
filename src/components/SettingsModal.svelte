@@ -9,6 +9,7 @@
   import Icon from "./Icon.svelte";
   import CustomizeSettings from "./CustomizeSettings.svelte";
   import ExtensionsSettings from "./ExtensionsSettings.svelte";
+  import { updates } from "../lib/updates.svelte";
 
   type Section = "general" | "apparence" | "editeur" | "personnalisation" | "extensions" | "zotero" | "ia" | "fichiers" | "export" | "raccourcis" | "apropos";
 
@@ -747,11 +748,28 @@
           <h3>ELORIA</h3>
           <p class="ver">{t("Version {v}", { v: version })}</p>
           {#if app.buildInfo}<p class="hint mono">{t("Compilation {commit} du {built}", { commit: app.buildInfo.commit, built: app.buildInfo.built })}</p>{/if}
+          <div class="update" data-update={updates.status}>
+            {#if updates.status === "available"}
+              <p>{t("La version {v} est disponible.", { v: updates.version })}</p>
+              <button class="btn primary" onclick={() => updates.install(() => app.saveAll())}>{t("Installer et redémarrer")}</button>
+            {:else if updates.status === "downloading"}
+              <p>{updates.progress < 0 ? t("Téléchargement de la version {v}…", { v: updates.version }) : t("Téléchargement de la version {v} : {p} %", { v: updates.version, p: Math.round(updates.progress * 100) })}</p>
+              <progress max="1" value={updates.progress < 0 ? undefined : updates.progress}></progress>
+            {:else if updates.status === "installing"}
+              <p>{t("Installation de la version {v}, Eloria va redémarrer…", { v: updates.version })}</p>
+            {:else}
+              <button class="btn" disabled={updates.status === "checking"} onclick={() => updates.check()}>{updates.status === "checking" ? t("Recherche…") : t("Rechercher une mise à jour")}</button>
+              {#if updates.status === "none"}<p class="hint">{t("Eloria est à jour.")}</p>{/if}
+              {#if updates.status === "error"}<p class="hint err" title={updates.error}>{updates.failedStep === "install" ? t("La version {v} n'a pas pu être installée : rien n'a été modifié. Réessaie plus tard ou télécharge-la depuis le site d'Eloria.", { v: updates.version }) : t("Impossible de vérifier les mises à jour pour l'instant.")}</p>{/if}
+            {/if}
+            <label class="check"><input type="checkbox" checked={s.check_updates} onchange={() => set({ check_updates: !s.check_updates })} /> {t("Rechercher les mises à jour au démarrage")}</label>
+            <p class="hint">{t("Une seule requête vers GitHub, sans aucune donnée de ton coffre. Chaque mise à jour est signée : Eloria refuse un fichier dont la signature ne correspond pas.")}</p>
+          </div>
           <p class="slogan">{t("Tes connaissances, magnifiquement reliées.")}</p>
           <p class="hint">{t("Un espace de travail personnel pour la recherche, l'écriture et le savoir.")}</p>
           <dl>
             <dt>{t("Auteur")}</dt>
-            <dd><strong>Amédée DERA</strong> <span class="faint">(Amédée Wend-Bénédo DERA)</span></dd>
+            <dd><strong>Amédée DERA</strong></dd>
             <dt>Copyright</dt>
             <dd>© 2026 Amédée DERA</dd>
             <dt>{t("Licence")}</dt>
@@ -1252,6 +1270,24 @@
   .about {
     text-align: center;
     padding-top: 10px;
+  }
+  .update {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 14px auto 6px;
+    max-width: 460px;
+  }
+  .update p {
+    margin: 0;
+  }
+  .update progress {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .update .err {
+    color: var(--danger);
   }
   .about h3 {
     margin: 10px 0 0;

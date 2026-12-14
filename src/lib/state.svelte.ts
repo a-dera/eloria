@@ -6,6 +6,7 @@ import { applyTheme, CUSTOM_PREFIX } from "./themes";
 import { debounce, dirname, joinPath, stem, uid } from "./util";
 import { editors } from "./editor/registry";
 import { i18n, locale, t, tn, tk, translateError } from "./i18n.svelte";
+import { updates } from "./updates.svelte";
 
 export type LeftPanel = "files" | "search" | "tags" | "zotero" | "these" | "inbox";
 
@@ -457,6 +458,13 @@ class AppState {
     const info = await api.vaultInfo();
     if (info) await this.afterOpen(info);
     else if (this.settings.last_vault) await this.openVault(this.settings.last_vault).catch(() => {});
+    if (this.settings.check_updates) setTimeout(() => void this.checkUpdatesQuietly(), 5000);
+  }
+
+  /** At startup: offers a newer version without interrupting; errors (offline…) stay silent. */
+  private async checkUpdatesQuietly() {
+    if (await updates.check())
+      this.toast(t("Eloria {v} est disponible.", { v: updates.version }), "info", { label: t("Voir"), run: () => this.openSettings("apropos") });
   }
 
   saveLayout = debounce(() => {
