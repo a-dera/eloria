@@ -104,6 +104,24 @@
     if (!strip || !id) return;
     requestAnimationFrame(() => strip?.querySelector<HTMLElement>(".tab.current")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
   });
+
+  // Tabs hidden on either side of the strip (no scrollbar): shown by a fade.
+  let moreLeft = $state(false);
+  let moreRight = $state(false);
+  function measureStrip() {
+    if (!strip) return;
+    moreLeft = strip.scrollLeft > 2;
+    moreRight = strip.scrollWidth - strip.scrollLeft - strip.clientWidth > 2;
+  }
+  $effect(() => {
+    if (!strip) return;
+    void pane.tabs.length;
+    const ro = new ResizeObserver(measureStrip);
+    ro.observe(strip);
+    for (const el of strip.children) ro.observe(el);
+    measureStrip();
+    return () => ro.disconnect();
+  });
 </script>
 
 <section class="pane" class:active={isActivePane} onpointerdown={() => (app.activePane = index)} aria-label={t("Panneau {n}", { n: index + 1 })}>
@@ -123,7 +141,10 @@
     {/if}
     <div
       class="strip"
+      class:fade-l={moreLeft}
+      class:fade-r={moreRight}
       bind:this={strip}
+      onscroll={measureStrip}
       onwheel={(e) => {
         if (strip && Math.abs(e.deltaY) > Math.abs(e.deltaX)) strip.scrollLeft += e.deltaY;
       }}
@@ -276,6 +297,15 @@
     min-width: 0;
     scrollbar-width: none;
   }
+  .strip.fade-l {
+    mask-image: linear-gradient(to right, transparent, #000 28px);
+  }
+  .strip.fade-r {
+    mask-image: linear-gradient(to left, transparent, #000 28px);
+  }
+  .strip.fade-l.fade-r {
+    mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  }
   .tab {
     display: flex;
     align-items: center;
@@ -293,7 +323,11 @@
   .tab:hover {
     background: var(--bg-sunk);
   }
+  .tab > :global(svg) {
+    flex-shrink: 0;
+  }
   .tab.current {
+    min-width: 120px;
     background: var(--bg);
     color: var(--text);
     box-shadow: 0 1px 0 var(--bg), 1px 0 0 var(--line), -1px 0 0 var(--line), 0 -1px 0 var(--line);
@@ -318,6 +352,7 @@
     white-space: nowrap;
   }
   .dirty {
+    flex-shrink: 0;
     width: 6px;
     height: 6px;
     border-radius: 50%;
@@ -337,6 +372,25 @@
   .tab:hover .close,
   .tab.current .close {
     opacity: 1;
+  }
+  /* Other tabs: the close button appears over the end of the title on hover,
+     so that a narrow tab keeps its width for the title. */
+  .tab:not(.current) .close {
+    position: absolute;
+    right: 4px;
+    top: 6px;
+    background: var(--bg-sunk);
+    box-shadow: -8px 0 6px var(--bg-sunk);
+  }
+  .tab:not(.current):not(:hover) .close {
+    visibility: hidden;
+  }
+  .tab:not(.current) .close:focus-visible {
+    visibility: visible;
+    opacity: 1;
+  }
+  .tab:not(.current) .dirty {
+    margin-right: 4px;
   }
   .close:hover {
     background: var(--bg-sunk);
