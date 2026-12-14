@@ -97,7 +97,15 @@ impl Server {
         let n = |k: &str, d: usize| a.get(k).and_then(|v| v.as_u64()).map(|x| x as usize).unwrap_or(d).clamp(1, 100);
         let e = |x: crate::Error| x.to_string();
         let out = match name {
-            "search_notes" => serde_json::to_string_pretty(&self.ws.index.search(&s("query"), n("limit", 20)).map_err(e)?),
+            "search_notes" => {
+                // The index marks matched terms with \u{1} ... \u{2} for the interface; an MCP
+                // client gets Markdown bold instead of control characters.
+                let mut hits = self.ws.index.search(&s("query"), n("limit", 20)).map_err(e)?;
+                for h in &mut hits {
+                    h.snippet = h.snippet.replace(['\u{1}', '\u{2}'], "**");
+                }
+                serde_json::to_string_pretty(&hits)
+            }
             "read_note" => return self.ws.vault.read(&s("path")).map_err(e),
             "find_passages" => serde_json::to_string_pretty(&self.ws.ask_passages(&s("question"), &self.settings, n("limit", 10)).map_err(e)?),
             "list_sources" => {
@@ -176,7 +184,11 @@ mod tests {
         let tools = s.handle(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();
         let names: Vec<&str> = tools["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
         assert!(names.contains(&"find_passages") && !names.contains(&"create_note"));
-        assert!(call(&s, "search_notes", json!({ "query": "mule" }))["result"]["content"][0]["text"].as_str().unwrap().contains("Concepts/Mule.md"));
+        let found = call(&s, "search_notes", json!({ "query": "mule" }));
+        let found = found["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(found.contains("Concepts/Mule.md"));
+        // Matched terms in Markdown bold, no control characters.
+        assert!(found.contains("**mule**") && !found.contains("\\u0001") && !found.contains('\u{1}'), "{found}");
         assert!(call(&s, "read_note", json!({ "path": "Concepts/Mule.md" }))["result"]["content"][0]["text"].as_str().unwrap().contains("compte mule"));
         let src = call(&s, "get_source", json!({ "citekey": "@a2020" }));
         assert!(src["result"]["content"][0]["text"].as_str().unwrap().contains("Détection de la fraude"));

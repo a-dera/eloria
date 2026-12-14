@@ -1,5 +1,6 @@
 # Release: on a version tag (v0.3.0…), builds the installers for every platform and
-# attaches them, with SHA256SUMS.txt and the CHANGELOG notes, to a draft GitHub release.
+# attaches them, with SHA256SUMS.txt and the CHANGELOG notes, to a GitHub release.
+# Run it by hand (workflow_dispatch) to build the installers as workflow artifacts only.
 name: Release
 
 on:
@@ -23,10 +24,14 @@ jobs:
             os: windows-11-arm
           - name: Linux x64
             os: ubuntu-22.04
+          # macos-14 images are retired ("configuration not supported"). Both Mac builds run
+          # on an Apple Silicon runner; the Intel one is cross-compiled, so it does not depend
+          # on the last Intel images.
           - name: macOS Apple Silicon
-            os: macos-14
+            os: macos-15
+            target: aarch64-apple-darwin
           - name: macOS Intel
-            os: macos-14
+            os: macos-15
             target: x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
@@ -70,6 +75,7 @@ jobs:
   release:
     name: Draft release
     needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,9 +89,11 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           awk -v v="## $version" 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
           cat notes.md
+      # Published directly: this job only runs when every platform built successfully.
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
+          make_latest: true
           name: Eloria ${{ github.ref_name }}
           body_path: notes.md
           files: out/*

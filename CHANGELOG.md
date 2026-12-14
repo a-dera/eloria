@@ -2,6 +2,16 @@
 
 All notable changes to Eloria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com), and the project uses [Semantic Versioning](https://semver.org). Each section is copied into the release notes.
 
+## 0.3.1 · 2026-12-14
+
+### Distribution
+- Installers built for every platform again: Windows x64 and ARM64, macOS Apple Silicon and Intel, Linux (deb, rpm, AppImage). Release 0.3.0 only had Windows ARM64.
+- macOS builds are ad-hoc signed, so macOS shows the usual "unidentified developer" prompt instead of reporting the app as damaged.
+- Project website: https://a-dera.github.io/eloria/
+
+### Fixed
+- MCP server: search snippets mark matched terms in Markdown bold instead of raw control characters.
+
 ## 0.3.0 · 2026-11-09
 
 First public release.

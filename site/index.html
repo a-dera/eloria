@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eloria · Your knowledge, beautifully connected</title>
+  <meta name="description" content="Eloria is a free, open-source desktop app for research notes, reading notes and thesis writing on top of your Zotero library. Plain Markdown files, offline first, optional AI that never invents a reference.">
+  <meta name="theme-color" content="#130f20">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Eloria · Your knowledge, beautifully connected">
+  <meta property="og:description" content="A free, open-source workspace for research, writing and knowledge, built around Zotero. Windows, macOS and Linux.">
+  <meta property="og:image" content="img/editor.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Eloria">
+      <img src="img/logo.svg" alt="" width="32" height="32">
+      <span>ELORIA</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#zotero" data-i18n="nav.zotero">Zotero</a>
+      <a href="#download" data-i18n="nav.download">Download</a>
+      <a href="https://github.com/a-dera/eloria#documentation" data-i18n="nav.docs">Docs</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="lang" type="button" id="lang" aria-label="Français / English">FR</button>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/a-dera/eloria">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <p class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Free and open source · MIT licence</span></p>
+      <h1 data-i18n="hero.title">Your knowledge, <em>beautifully connected.</em></h1>
+      <p class="lead" data-i18n="hero.lead">A personal workspace for research, writing and knowledge. Read your Zotero library, write reading notes, link ideas and draft your thesis, in plain Markdown files that stay on your computer.</p>
+      <div class="hero-cta">
+        <a class="btn btn-gold" id="cta-primary" href="#download">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+          <span id="cta-label" data-i18n="hero.cta">Download Eloria</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/a-dera/eloria" data-i18n="hero.source">View the source</a>
+      </div>
+      <p class="hero-note" id="cta-note" data-i18n="hero.note">Windows · macOS · Linux</p>
+    </div>
+    <div class="wrap">
+      <figure class="window hero-shot">
+        <div class="window-bar"><i></i><i></i><i></i></div>
+        <img src="img/editor.webp" width="2160" height="1290" alt="Eloria editor with live preview, backlinks and cited references">
+      </figure>
+    </div>
+  </section>
+
+  <!-- Promise strip -->
+  <section class="strip">
+    <div class="wrap strip-inner">
+      <div><strong data-i18n="strip.files.t">Plain files</strong><span data-i18n="strip.files.d">Markdown and LaTeX in a folder you own. Compatible with Obsidian.</span></div>
+      <div><strong data-i18n="strip.offline.t">Offline first</strong><span data-i18n="strip.offline.d">Everything works without a connection. Online services are opt-in.</span></div>
+      <div><strong data-i18n="strip.zotero.t">Zotero at the core</strong><span data-i18n="strip.zotero.d">A read-only mirror of your library. Eloria never writes to Zotero.</span></div>
+      <div><strong data-i18n="strip.ai.t">Honest AI</strong><span data-i18n="strip.ai.d">Optional. Every reference it cites must exist in your library.</span></div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="kicker" data-i18n="features.kicker">One workspace, from reading to writing</p>
+        <h2 data-i18n="features.title">Built for people who read, think and write for a living.</h2>
+        <p data-i18n="features.lead">Students, researchers, writers. Eloria follows the path of an idea: a source you read, the note you take, the links you make, the chapter you write.</p>
+      </header>
+
+      <div class="feature">
+        <div class="feature-text">
+          <span class="tag tag-1" data-i18n="f.read.tag">Read</span>
+          <h3 data-i18n="f.read.title">Reading notes that remember where they came from.</h3>
+          <p data-i18n="f.read.body">Add references by DOI, title, PDF or BibTeX. Read and annotate PDFs in the built-in reader; your Zotero highlights flow into the reading note, and your own writing around them is never overwritten.</p>
+          <ul class="ticks">
+            <li data-i18n="f.read.l1">Research matrix and literature reviews</li>
+            <li data-i18n="f.read.l2">Source reliability signals</li>
+            <li data-i18n="f.read.l3">Citations with page numbers, rendered as you type</li>
+          </ul>
+        </div>
+        <figure class="window"><div class="window-bar"><i></i><i></i><i></i></div>
+          <img src="img/reading-note.webp" width="2160" height="1290" loading="lazy" alt="A reading note linked to its source">
+        </figure>
+      </div>
+
+      <div class="feature feature-rev">
+        <div class="feature-text">
+          <span class="tag tag-2" data-i18n="f.connect.tag">Connect</span>
+          <h3 data-i18n="f.connect.title">See how your ideas hold together.</h3>
+          <p data-i18n="f.connect.body">Links and backlinks, a graph of your vault, concepts, topics, entities and a personal taxonomy. The knowledge map shows what you know, and where the gaps are.</p>
+          <ul class="ticks">
+            <li data-i18n="f.connect.l1">Unlinked mentions, one click to link</li>
+            <li data-i18n="f.connect.l2">Typed properties and saved views</li>
+            <li data-i18n="f.connect.l3">Kanban, notes database, daily journal</li>
+          </ul>
+        </div>
+        <figure class="window dark"><div class="window-bar"><i></i><i></i><i></i></div>
+          <img src="img/graph.webp" width="2160" height="1290" loading="lazy" alt="Vault graph in the dark theme">
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div class="feature-text">
+          <span class="tag tag-3" data-i18n="f.write.tag">Write</span>
+          <h3 data-i18n="f.write.title">From notes to a finished thesis.</h3>
+          <p data-i18n="f.write.body">Markdown with live preview, editable tables, math and Mermaid diagrams. A LaTeX editor with local compilation and SyncTeX. Convert chapters to LaTeX and assemble the whole manuscript in the thesis workspace.</p>
+          <ul class="ticks">
+            <li data-i18n="f.write.l1">Word count goals per chapter</li>
+            <li data-i18n="f.write.l2">Export to Word, ODT, LaTeX and PDF with Pandoc</li>
+            <li data-i18n="f.write.l3">Bibliography generated from what you cite</li>
+          </ul>
+        </div>
+        <figure class="window"><div class="window-bar"><i></i><i></i><i></i></div>
+          <img src="img/thesis.webp" width="2160" height="1290" loading="lazy" alt="The thesis workspace">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Zotero and AI -->
+  <section class="section section-dark" id="zotero">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="kicker" data-i18n="z.kicker">Zotero and AI, done carefully</p>
+        <h2 data-i18n="z.title">Your library is the source of truth.</h2>
+      </header>
+      <div class="cards">
+        <article class="card">
+          <div class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Zm0 16a2 2 0 0 1 2-2h12v2H6M9 7h6"/></svg></div>
+          <h3 data-i18n="z.c1.t">Read-only mirror</h3>
+          <p data-i18n="z.c1.d">Eloria reads a copy of your Zotero database or uses Zotero's local API. Your library is never modified.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V6l-8-3Zm-3.5 9 2.5 2.5 4.5-5"/></svg></div>
+          <h3 data-i18n="z.c2.t">No invented references</h3>
+          <p data-i18n="z.c2.d">When the AI cites a work, the citation key must exist in your vault or library. Anything else is removed or flagged, never shown as real.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5V11Zm7 4v2"/></svg></div>
+          <h3 data-i18n="z.c3.t">Your keys, your choice</h3>
+          <p data-i18n="z.c3.d">AI is optional and works with Anthropic, OpenAI or compatible providers. API keys live in your system's credential store, never in files.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9 4 12l4 3m8-6 4 3-4 3M14 5l-4 14"/></svg></div>
+          <h3 data-i18n="z.c4.t">Make it yours</h3>
+          <p data-i18n="z.c4.d">Themes, shortcuts, custom commands, JavaScript extensions (nothing runs without your approval) and an MCP server for AI assistants.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download -->
+  <section class="section" id="download">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="kicker" data-i18n="d.kicker">Download</p>
+        <h2 data-i18n="d.title">Free, on every desktop.</h2>
+        <p><span data-i18n="d.lead">Native installers for Windows, macOS and Linux, on Intel, AMD and ARM.</span> <span id="release-version" class="version"></span></p>
+      </header>
+
+      <div class="downloads">
+        <article class="dl" data-os="win">
+          <div class="dl-head">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10 4.5v7H3v-6Zm8-1.1L21 3v8.5H11V4.4ZM3 12.5h7v7l-7-1v-6Zm8 0h10V21l-10-1.4v-7.1Z"/></svg>
+            <h3>Windows</h3>
+          </div>
+          <p class="dl-req" data-i18n="d.win.req">Windows 10 and 11</p>
+          <a class="dl-btn" data-asset="win-x64" href="https://github.com/a-dera/eloria/releases/latest"><span data-i18n="d.win.x64">Intel / AMD (x64)</span><small>.exe</small></a>
+          <a class="dl-btn" data-asset="win-arm64" href="https://github.com/a-dera/eloria/releases/latest"><span data-i18n="d.win.arm">ARM64 (Snapdragon)</span><small>.exe</small></a>
+          <a class="dl-alt" data-asset="win-x64-msi" href="https://github.com/a-dera/eloria/releases/latest" data-i18n="d.win.msi">MSI package (x64)</a>
+        </article>
+
+        <article class="dl" data-os="mac">
+          <div class="dl-head">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.2 1-4.1 2.5-1.8 3-.5 7.5 1.2 10 .8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.6-4.2ZM14 5.1c.7-.8 1.1-1.9 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4Z"/></svg>
+            <h3>macOS</h3>
+          </div>
+          <p class="dl-req" data-i18n="d.mac.req">macOS 10.15 or later</p>
+          <a class="dl-btn" data-asset="mac-arm64" href="https://github.com/a-dera/eloria/releases/latest"><span data-i18n="d.mac.arm">Apple Silicon (M series)</span><small>.dmg</small></a>
+          <a class="dl-btn" data-asset="mac-x64" href="https://github.com/a-dera/eloria/releases/latest"><span data-i18n="d.mac.intel">Intel</span><small>.dmg</small></a>
+          <p class="dl-alt" data-i18n="d.mac.which">Not sure? Apple menu › About This Mac › Chip.</p>
+        </article>
+
+        <article class="dl" data-os="linux">
+          <div class="dl-head">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c-2.2 0-3.4 1.9-3.4 4.4 0 1.6-.6 2.6-1.6 4.1-1.2 1.8-2.6 4-2.6 6.4 0 .9.3 1.6.8 2.1-.3.5-.3 1.1.2 1.5.9.8 2.9.6 4 1.2.7.4 1.6.3 2.1-.3h1c.5.6 1.4.7 2.1.3 1.1-.6 3.1-.4 4-1.2.5-.4.5-1 .2-1.5.5-.5.8-1.2.8-2.1 0-2.4-1.4-4.6-2.6-6.4-1-1.5-1.6-2.5-1.6-4.1C15.4 3.9 14.2 2 12 2Zm-1.5 3.5c.5 0 .8.5.8 1.1s-.3 1.1-.8 1.1-.8-.5-.8-1.1.3-1.1.8-1.1Zm3 0c.5 0 .8.5.8 1.1s-.3 1.1-.8 1.1-.8-.5-.8-1.1.3-1.1.8-1.1ZM12 8.4l1.6.9-1.6.9-1.6-.9 1.6-.9Z"/></svg>
+            <h3>Linux</h3>
+          </div>
+          <p class="dl-req" data-i18n="d.linux.req">x64, with WebKitGTK 4.1</p>
+          <a class="dl-btn" data-asset="linux-appimage" href="https://github.com/a-dera/eloria/releases/latest"><span data-i18n="d.linux.any">Any distribution</span><small>.AppImage</small></a>
+          <a class="dl-btn" data-asset="linux-deb" href="https://github.com/a-dera/eloria/releases/latest"><span>Debian, Ubuntu</span><small>.deb</small></a>
+          <a class="dl-alt" data-asset="linux-rpm" href="https://github.com/a-dera/eloria/releases/latest" data-i18n="d.linux.rpm">Fedora, openSUSE (.rpm)</a>
+        </article>
+      </div>
+
+      <details class="first-launch">
+        <summary data-i18n="d.unsigned.t">First launch: a security warning is expected</summary>
+        <div>
+          <p data-i18n="d.unsigned.d">Eloria is an independent open-source project and its installers are not code-signed yet. Your system may warn you the first time.</p>
+          <ul>
+            <li><strong>Windows</strong>: <span data-i18n="d.unsigned.win">SmartScreen shows "Windows protected your PC". Choose More info › Run anyway.</span></li>
+            <li><strong>macOS</strong>: <span data-i18n="d.unsigned.mac">open Eloria once, then go to System Settings › Privacy &amp; Security and choose Open Anyway. Or, in Terminal:</span> <code>xattr -dr com.apple.quarantine /Applications/Eloria.app</code></li>
+          </ul>
+          <p data-i18n-html="d.unsigned.sums">Every release publishes the SHA-256 checksum of each file in <code>SHA256SUMS.txt</code>.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Open source -->
+  <section class="section section-soft" id="open-source">
+    <div class="wrap os-inner">
+      <div>
+        <p class="kicker" data-i18n="o.kicker">Open source</p>
+        <h2 data-i18n="o.title">Born from a thesis, open to everyone.</h2>
+        <p data-i18n="o.body">Eloria started as the tool its author needed to write a doctoral thesis. It is now free software under the MIT licence: read the code, report a bug, translate it, write an extension, or send a pull request.</p>
+        <div class="hero-cta">
+          <a class="btn btn-dark" href="https://github.com/a-dera/eloria" data-i18n="o.star">Star on GitHub</a>
+          <a class="btn btn-ghost-dark" href="https://github.com/a-dera/eloria/blob/main/CONTRIBUTING.md" data-i18n="o.contrib">How to contribute</a>
+        </div>
+      </div>
+      <ul class="stack">
+        <li><strong>Rust</strong><span data-i18n="o.s.rust">Core, index and search</span></li>
+        <li><strong>Tauri 2</strong><span data-i18n="o.s.tauri">Small, native desktop app</span></li>
+        <li><strong>Svelte 5</strong><span data-i18n="o.s.svelte">Interface</span></li>
+        <li><strong>CodeMirror 6</strong><span data-i18n="o.s.cm">Editor and live preview</span></li>
+        <li><strong>SQLite FTS5</strong><span data-i18n="o.s.sqlite">Full-text search</span></li>
+        <li><strong>PDF.js · KaTeX · Mermaid</strong><span data-i18n="o.s.more">PDFs, math, diagrams</span></li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="brand">
+      <img src="img/logo.svg" alt="" width="28" height="28">
+      <span>ELORIA</span>
+    </div>
+    <p data-i18n="foot.made">© 2026 Amédée DERA · MIT licence · Your notes stay on your computer.</p>
+    <nav>
+      <a href="https://github.com/a-dera/eloria">GitHub</a>
+      <a href="https://github.com/a-dera/eloria/releases" data-i18n="foot.releases">Releases</a>
+      <a href="https://github.com/a-dera/eloria/blob/main/SECURITY.md" data-i18n="foot.privacy">Privacy &amp; security</a>
+      <a href="https://github.com/a-dera/eloria/issues" data-i18n="foot.issues">Report a bug</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="main.js" defer></script>
+</body>
+</html>

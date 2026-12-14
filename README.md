@@ -4,6 +4,7 @@
 <p align="center"><b>Your knowledge, beautifully connected.</b><br>A personal workspace for research, writing and knowledge.</p>
 
 <p align="center">
+  <a href="https://a-dera.github.io/eloria/">Website</a> ·
   <a href="https://github.com/a-dera/eloria/releases/latest">Download</a> ·
   <a href="docs/user-guide.md">User guide</a> ·
   <a href="docs/zotero.md">Zotero</a> ·
