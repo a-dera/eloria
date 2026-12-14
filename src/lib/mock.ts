@@ -25,6 +25,15 @@ const raw = import.meta.glob("/examples/demo-vault/**/*.md", { query: "?raw", im
 
 const files = new Map<string, string>();
 const mtimes = new Map<string, number>();
+/** Version history: the text before each change (newest first), as the core keeps it. */
+const versions = new Map<string, { id: string; timestamp: number; content: string }[]>();
+function snapshot(path: string, content: string) {
+  const list = versions.get(path) ?? [];
+  if (list[0]?.content === content) return null;
+  const v = { id: `v${Date.now()}-${list.length}`, timestamp: Math.floor(Date.now() / 1000), content };
+  versions.set(path, [v, ...list].slice(0, 30));
+  return v.id;
+}
 for (const [k, v] of Object.entries(raw)) {
   const p = k.replace("/examples/demo-vault/", "");
   files.set(p, v);
@@ -503,6 +512,7 @@ export async function mockCall(cmd: string, a: Record<string, any>): Promise<unk
       if (!files.has(a.path)) throw `Introuvable : ${a.path}`;
       return { path: a.path, content: files.get(a.path), mtime: mtimes.get(a.path) };
     case "save_note":
+      if (files.has(a.path) && files.get(a.path) !== a.content) snapshot(a.path, files.get(a.path)!);
       files.set(a.path, a.content);
       mtimes.set(a.path, Date.now());
       return Date.now();
@@ -621,11 +631,11 @@ export async function mockCall(cmd: string, a: Record<string, any>): Promise<unk
       return { nodes: g.nodes.filter((n) => keep.has(n.id)), edges: g.edges.filter((e) => keep.has(e.source) && keep.has(e.target)) };
     }
     case "history_list":
-      return [];
+      return (versions.get(a.path) ?? []).map((v) => ({ id: v.id, timestamp: v.timestamp, size: new Blob([v.content]).size }));
     case "history_read":
-      return "";
+      return versions.get(a.path)?.find((v) => v.id === a.id)?.content ?? "";
     case "history_snapshot":
-      return "demo";
+      return snapshot(a.path, a.content);
     case "templates_list":
       return [...files.keys()].filter((p) => p.startsWith("Modèles/"));
     case "template_render":

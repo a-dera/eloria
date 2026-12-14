@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { lineDiff } from "../lib/util";
-  import { t } from "../lib/i18n.svelte";
+  import { locale, t } from "../lib/i18n.svelte";
   import { app } from "../lib/state.svelte";
   import { api } from "../lib/api";
   import { editors } from "../lib/editor/registry";
   import type { Version } from "../lib/types";
-  import { escapeHtml, fmtDate } from "../lib/util";
+  import { escapeHtml } from "../lib/util";
   import Modal from "./Modal.svelte";
 
   const path = app.historyFor!;
@@ -23,9 +24,16 @@
     api.readNote(path).then((f) => (current = editors.byPath(path)?.view.state.doc.toString() ?? f.content));
   });
 
+  // With seconds: several versions are often saved within the same minute.
+  const fmtStamp = (ts: number) => new Date(ts > 1e11 ? ts : ts * 1000).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "medium" });
+
+  let textEl = $state<HTMLDivElement>();
   async function select(id: string) {
     selected = id;
     content = await api.historyRead(path, id);
+    // The first difference is brought into view (it is often far down the note).
+    await tick();
+    textEl?.querySelector(".add, .del")?.scrollIntoView({ block: "center" });
   }
 
   async function restore() {
@@ -45,7 +53,7 @@
     <aside>
       {#each versions as v (v.id)}
         <button class:on={selected === v.id} onclick={() => select(v.id)}>
-          <span>{fmtDate(v.timestamp)}</span>
+          <span>{fmtStamp(v.timestamp)}</span>
           <span class="faint">{t("{n} ko", { n: (v.size / 1024).toFixed(1) })}</span>
         </button>
       {:else}
@@ -58,7 +66,7 @@
           <label><input type="checkbox" bind:checked={showDiff} /> {t("Comparer avec le texte actuel")}</label>
           {#if showDiff}<span class="legend"><span class="l-del">{t("supprimé depuis")}</span> <span class="l-add">{t("ajouté depuis")}</span></span>{/if}
         </div>
-        <div class="text">
+        <div class="text" bind:this={textEl}>
           {#if showDiff}{@html lineDiff(content, current)}{:else}<pre>{content}</pre>{/if}
         </div>
       {/if}

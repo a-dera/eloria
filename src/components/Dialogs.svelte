@@ -4,6 +4,7 @@
   import Icon from "./Icon.svelte";
 
   let promptInput = $state<HTMLInputElement>();
+  let confirmButton = $state<HTMLButtonElement>();
   let menuEl = $state<HTMLDivElement>();
   let menuPos = $state({ x: 0, y: 0 });
 
@@ -15,6 +16,12 @@
     }
   });
 
+  // The confirmation takes the focus ("autofocus" does nothing on an element added later):
+  // Enter confirms, instead of pressing again the button of the window behind.
+  $effect(() => {
+    if (app.confirmBox && confirmButton) confirmButton.focus();
+  });
+
   // Keeps the menu inside the window
   $effect(() => {
     if (!app.menu) return;
@@ -22,9 +29,10 @@
     requestAnimationFrame(() => {
       if (!menuEl || !app.menu) return;
       const r = menuEl.getBoundingClientRect();
+      // A menu taller than the window scrolls (max-height) and starts at its top.
       menuPos = {
-        x: Math.min(app.menu.x, window.innerWidth - r.width - 8),
-        y: Math.min(app.menu.y, window.innerHeight - r.height - 8),
+        x: Math.max(8, Math.min(app.menu.x, window.innerWidth - r.width - 8)),
+        y: Math.max(8, Math.min(app.menu.y, window.innerHeight - r.height - 8)),
       };
     });
   });
@@ -100,8 +108,7 @@
       <div class="dbody"><p>{c.message}</p></div>
       <div class="row">
         <button class="btn" onclick={() => answerConfirm(false)}>{t("Annuler")}</button>
-        <!-- svelte-ignore a11y_autofocus -->
-        <button class="btn" class:primary={!c.danger} class:danger-solid={c.danger} autofocus onclick={() => answerConfirm(true)}>
+        <button class="btn" bind:this={confirmButton} class:primary={!c.danger} class:danger-solid={c.danger} onclick={() => answerConfirm(true)}>
           {c.confirmLabel ?? (c.danger ? t("Supprimer") : t("Confirmer"))}
         </button>
       </div>
@@ -210,6 +217,8 @@
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     padding: 4px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
   }
   .mi {
     display: flex;

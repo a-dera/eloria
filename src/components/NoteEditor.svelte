@@ -281,7 +281,9 @@
       ready = true;
       if (visible && app.activePane === paneIndex) {
         editors.activeId = tab.id;
-        view.focus();
+        // The note is read asynchronously: a palette or a window opened meanwhile keeps
+        // the focus (otherwise what is typed there would land in the note).
+        if (!document.activeElement?.closest("[role=dialog], [role=menu]")) view.focus();
       }
     } catch (e) {
       loadError = translateError(e);

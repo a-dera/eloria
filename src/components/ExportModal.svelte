@@ -17,7 +17,11 @@
   let error = $state("");
 
   $effect(() => {
-    api.pandocVersion().then((v) => (pandoc = v));
+    api.pandocVersion().then((v) => {
+      pandoc = v;
+      // Without Pandoc, the format chosen by default must be one that works.
+      if (v === null && FORMATS.find((f) => f.id === format)?.needsPandoc) format = "html";
+    });
   });
 
   const FORMATS: { id: ExportOptions["format"]; label: string; ext: string; needsPandoc: boolean }[] = [
@@ -60,7 +64,7 @@
     {#if pandoc === null}
       <p class="warn">{t("Pandoc n'est pas installé : seul l'export HTML est disponible. Installe-le avec")} <code>winget install JohnMacFarlane.Pandoc</code>.</p>
     {/if}
-    <label class="check"><input type="checkbox" bind:checked={citations} /> {t("Résoudre les citations")} <code>[@clé]</code> {t("et ajouter la bibliographie")}</label>
+    <label class="check"><input type="checkbox" bind:checked={citations} /> {t("Résoudre les citations")} <code>[@{t("clé")}]</code> {t("et ajouter la bibliographie")}</label>
     <label class="check"><input type="checkbox" bind:checked={strip} /> {t("Retirer le bloc d'annotations Zotero")}</label>
     <label class="check"><input type="checkbox" bind:checked={toc} /> {t("Table des matières")}</label>
     <p class="hint">{t("Les liens internes deviennent du texte, les encadrés deviennent des citations. Le style des références se règle dans Réglages › Export.")}</p>

@@ -283,7 +283,8 @@
     height: 32px;
     flex: 0 1 200px;
     max-width: 220px;
-    min-width: 64px;
+    /* Narrow tabs keep a few letters of their name; the strip scrolls beyond. */
+    min-width: 92px;
     padding: 0 6px 0 10px;
     border-radius: 7px 7px 0 0;
     color: var(--text-soft);
@@ -337,6 +338,10 @@
   .tab:hover .close,
   .tab.current .close {
     opacity: 1;
+  }
+  /* The close button of a background tab only takes room when it shows. */
+  .tab:not(.current):not(:hover):not(:focus-within) .close {
+    display: none;
   }
   .close:hover {
     background: var(--bg-sunk);
