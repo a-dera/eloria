@@ -16,6 +16,10 @@
   let semStatus = $state<import("../lib/types").SemanticStatus | null>(null);
   let semError = $state("");
   let indexing = $state<number | null>(null);
+  // Opening the panel puts the cursor in the field, even from a ribbon button
+  // (Svelte's autofocus only acts when nothing has the focus).
+  let searchInput = $state<HTMLInputElement>();
+  $effect(() => searchInput?.focus());
 
   async function loadSem() {
     semStatus = await api.semanticStatus().catch(() => null);
@@ -85,8 +89,7 @@
 <div class="box">
   <div class="field">
     <Icon name="search" size={15} />
-    <!-- svelte-ignore a11y_autofocus -->
-    <input class="search-input" placeholder={scope === "notes" ? t("Mots, \"expression\", #tag, -exclure") : t("Texte surligné ou commentaire")} bind:value={app.searchQuery} autofocus />
+    <input class="search-input" bind:this={searchInput} placeholder={scope === "notes" ? t("Mots, \"expression\", #tag, -exclure") : t("Texte surligné ou commentaire")} bind:value={app.searchQuery} />
     {#if app.searchQuery}<button class="icon-btn" aria-label={t("Effacer")} onclick={() => (app.searchQuery = "")}><Icon name="x" size={14} /></button>{/if}
   </div>
   <div class="scopes">
