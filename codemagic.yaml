@@ -1,0 +1,35 @@
+# macOS installers on Codemagic (free plan: 500 macOS M2 minutes a month for a personal account).
+# Builds the Apple Silicon and Intel .dmg on a version tag (v*) or when started by hand, and keeps
+# them as build artifacts. Same steps as the macOS jobs of .github/workflows/release.yml.
+workflows:
+  macos:
+    name: macOS installers
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      node: 22
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "v*"
+    scripts:
+      - name: Rust
+        script: |
+          if ! command -v rustup >/dev/null; then
+            curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          fi
+          source "$HOME/.cargo/env"
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Dependencies
+        script: npm ci
+      - name: Apple Silicon
+        script: |
+          source "$HOME/.cargo/env"
+          npm run bundle -- --target aarch64-apple-darwin
+      - name: Intel
+        script: |
+          source "$HOME/.cargo/env"
+          npm run bundle -- --target x86_64-apple-darwin
+    artifacts:
+      - target/*/release/bundle/dmg/*.dmg
