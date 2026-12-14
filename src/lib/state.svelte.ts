@@ -997,9 +997,11 @@ class AppState {
   /** Adds PDFs from disk (picked or dropped): one source each, DOI read from the file. */
   async addPdfs(paths: string[]) {
     for (const p of paths) {
+      // The waiting message goes away with the result (it stayed under it).
+      const reading = this.toast(t("Lecture de {name}…", { name: p.split(/[\\/]/).pop() ?? p }), "info");
       try {
-        this.toast(t("Lecture de {name}…", { name: p.split(/[\\/]/).pop() ?? p }), "info");
         const r = await api.addPdf(p);
+        this.dismiss(reading);
         await this.refresh();
         this.fiches = await api.fichesMap();
         if (paths.length === 1) await this.openNote(r.path, { newTab: true });
@@ -1013,6 +1015,7 @@ class AppState {
         );
         void this.indexPdfText(r.pdf);
       } catch (e) {
+        this.dismiss(reading);
         this.toast(translateError(e), "error");
       }
     }
@@ -1064,9 +1067,10 @@ class AppState {
       this.toast(t("Le texte de tous les PDF est déjà extrait"), "info");
       return;
     }
-    this.toast(tn(list.length, "Extraction du texte de {n} PDF…", "Extraction du texte de {n} PDF…"), "info");
+    const waiting = this.toast(tn(list.length, "Extraction du texte de {n} PDF…", "Extraction du texte de {n} PDF…"), "info");
     let abstracts = 0;
     for (const rel of list) abstracts += (await this.indexPdfText(rel, true)) ?? 0;
+    this.dismiss(waiting);
     this.toast(
       abstracts
         ? t("Texte de {n} PDF extrait ; {m}", { n: list.length, m: tn(abstracts, "{n} résumé lu dans les PDF", "{n} résumés lus dans les PDF") })
@@ -1106,11 +1110,14 @@ class AppState {
 
   /** Completes a source online (abstract, keywords, journal, year). */
   async completeSource(path: string) {
+    const waiting = this.toast(t("Recherche en ligne…"), "info");
     try {
       const changed = await api.completeSource(path);
       await this.refresh();
+      this.dismiss(waiting);
       this.toast(changed ? t("Source complétée : résumé et mots-clés ajoutés") : t("Rien de plus à ajouter : les bases en ligne n'en savent pas davantage"), changed ? "success" : "info");
     } catch (e) {
+      this.dismiss(waiting);
       this.toast(translateError(e), "error");
     }
   }
@@ -1118,15 +1125,13 @@ class AppState {
   /** Completes every source that has a DOI but no abstract or no keywords. */
   async completeSources() {
     try {
-      let shown = false;
+      let waiting = "";
       const n = await api.completeSources(([done, total]) => {
-        if (!shown && total > 0) {
-          shown = true;
-          this.toast(tn(total, "Recherche en ligne pour {n} source…", "Recherche en ligne pour {n} sources…"), "info");
-        }
+        if (!waiting && total > 0) waiting = this.toast(tn(total, "Recherche en ligne pour {n} source…", "Recherche en ligne pour {n} sources…"), "info");
         void done;
       });
       await this.refresh();
+      if (waiting) this.dismiss(waiting);
       this.toast(n ? tn(n, "{n} source complétée", "{n} sources complétées") : t("Aucune source à compléter"), n ? "success" : "info");
     } catch (e) {
       this.toast(translateError(e), "error");

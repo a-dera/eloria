@@ -51,6 +51,8 @@
   --syn-fn: #2b62b8;
   --syn-type: #8a5a00;
   --syn-prop: #5a4fb0;
+  /* Citation keys [@key] in the editor */
+  --cite: color-mix(in srgb, #b8721c 85%, var(--text));
 }
 
 :root[data-scheme="dark"] {
@@ -83,6 +85,7 @@
   --syn-fn: #7fb0ff;
   --syn-type: #e8c46b;
   --syn-prop: #b5a8ff;
+  --cite: #e7b46a;
 }
 
 :root[data-theme="sepia"] {
@@ -681,13 +684,9 @@ body.resizing-y * {
 .cm-content .cm-citation .tok-link {
   font-family: var(--font-ui);
   font-size: 0.86em;
-  color: color-mix(in srgb, #b8721c 85%, var(--text));
+  color: var(--cite);
   border-bottom: 1px dotted currentColor;
   cursor: pointer;
-}
-:root[data-scheme="dark"] .cm-content .cm-citation,
-.cm-content .cm-citation .tok-link {
-  color: #e7b46a;
 }
 
 /* Lists and tasks */

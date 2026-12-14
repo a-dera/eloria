@@ -34,6 +34,8 @@ export function t(fr: string, vars?: Record<string, string | number>): string {
       if (import.meta.env.DEV) missing.add(fr);
     } else s = tr;
   }
+  // French quotation marks never end up alone at the start or end of a line.
+  if (s.includes("«")) s = s.replace(/« /g, "« ").replace(/ »/g, " »");
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
   return s;
 }
