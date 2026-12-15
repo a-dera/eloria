@@ -2,7 +2,11 @@
 
 All notable changes to Eloria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com), and the project uses [Semantic Versioning](https://semver.org). Each section is copied into the release notes.
 
-## 0.3.2 · 2026-12-14
+## 0.3.2 · 2026-12-15
+
+### Distribution
+- Linux x64 installers: AppImage (any distribution), .deb (Debian, Ubuntu) and .rpm (Fedora, openSUSE).
+- From this version on, Eloria updates itself. Versions 0.3.1 and earlier have no updater: install 0.3.2 once by hand, over the existing version (notes and settings are kept).
 
 ### Added
 - Automatic updates: at startup Eloria checks the latest GitHub release (one request, no vault data; can be turned off in Settings › About), then downloads the update, checks its signature, installs it and restarts. Also available by hand in Settings › About.
@@ -30,8 +34,8 @@ All notable changes to Eloria are listed here. The format follows [Keep a Change
 ## 0.3.1 · 2026-12-14
 
 ### Distribution
-- Installers built for every platform again: Windows x64 and ARM64, macOS Apple Silicon and Intel, Linux (deb, rpm, AppImage). Release 0.3.0 only had Windows ARM64.
-- macOS builds are ad-hoc signed, so macOS shows the usual "unidentified developer" prompt instead of reporting the app as damaged.
+- Windows x64 installers, in addition to Windows ARM64 (release 0.3.0 only had Windows ARM64). Linux installers arrived with 0.3.2.
+- macOS builds are prepared ad-hoc signed, so macOS will show the usual "unidentified developer" prompt instead of reporting the app as damaged.
 - Project website: https://a-dera.github.io/eloria/
 
 ### Fixed
